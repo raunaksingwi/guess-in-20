@@ -639,18 +639,19 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.background.primary,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: theme.colors.border.light,
-    borderRadius: theme.borderRadius['2xl'],
+    borderRadius: theme.borderRadius['3xl'], // More rounded like Twitter
     paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[4],
-    minHeight: 56,
-    ...theme.shadows.sm,
-    // Add focus state
-    ':focus-within': {
-      borderColor: theme.colors.primary[500],
-      ...theme.shadows.DEFAULT,
-    },
+    paddingVertical: theme.spacing[3],
+    minHeight: 52,
+    // Clean shadow like Twitter
+    shadowColor: 'rgba(0, 0, 0, 0.1)',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 1,
+    shadowRadius: 3,
+    elevation: 2,
+    // Focus state will be handled by React Native Web automatically
   },
   
   modernInputContainerDisabled: {
@@ -663,18 +664,20 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     fontSize: theme.typography.fontSizes.base,
     fontFamily: theme.typography.fontFamily,
-    fontWeight: theme.typography.fontWeights.regular,
+    fontWeight: theme.typography.fontWeights.normal,
     color: theme.colors.text.primary,
-    paddingVertical: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
+    paddingHorizontal: theme.spacing[1],
     marginRight: theme.spacing[3],
-    lineHeight: theme.typography.lineHeights.normal * theme.typography.fontSizes.base,
+    lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.base,
     outline: 'none',
     borderWidth: 0,
     backgroundColor: 'transparent',
-    // Better placeholder styling
+    // Twitter-like placeholder styling
     '::placeholder': {
-      color: theme.colors.text.muted,
-      opacity: 0.8,
+      color: theme.colors.text.tertiary,
+      opacity: 1,
+      fontWeight: theme.typography.fontWeights.normal,
     },
   },
   
@@ -685,28 +688,26 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: theme.spacing[1],
   },
   
-  // Modern Input Button (mic) - bigger for mobile
+  // Modern Input Button (mic) - Twitter-style clean icons
   modernInputButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: theme.colors.background.secondary,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
-    ...theme.shadows.sm,
+    borderWidth: 0,
+    // Subtle hover effect like Twitter
+    transition: 'backgroundColor 0.2s ease',
   },
   
   modernInputButtonActive: {
     backgroundColor: theme.colors.primary[100],
-    borderColor: theme.colors.primary[500],
-    transform: [{ scale: 0.95 }],
-    ...theme.shadows.md,
+    transform: [{ scale: 0.9 }],
   },
   
   modernInputButtonDisabled: {
-    opacity: 0.4,
+    opacity: 0.3,
   },
   
   modernInputButtonIcon: {
@@ -725,32 +726,41 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.colors.text.tertiary,
   },
   
-  // Modern Send Button - bigger for mobile
+  // Modern Send Button - Twitter-style clean design
   modernSendButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: theme.colors.primary[500],
     alignItems: 'center',
     justifyContent: 'center',
-    ...theme.shadows.md,
     borderWidth: 0,
+    // Clean shadow like Twitter
+    shadowColor: 'rgba(29, 161, 242, 0.3)',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 4,
+    elevation: 3,
+    // Hover effect transition
+    transition: 'all 0.2s ease',
   },
   
   modernSendButtonDisabled: {
-    backgroundColor: theme.colors.neutral[200],
-    opacity: 0.6,
-    ...theme.shadows.sm,
+    backgroundColor: theme.colors.neutral[300],
+    opacity: 0.5,
+    shadowColor: 'transparent',
+    shadowOpacity: 0,
+    elevation: 0,
   },
   
   modernSendButtonIcon: {
-    fontSize: 14,
+    fontSize: 16,
     color: theme.colors.text.inverse,
-    marginLeft: 1, // Slight offset to center the triangle visually
+    marginLeft: 1, // Slight offset to center the arrow visually
   },
   
   modernSendButtonIconDisabled: {
-    color: theme.colors.text.tertiary,
+    color: theme.colors.text.muted,
   },
   
   // Voice Status Indicator
