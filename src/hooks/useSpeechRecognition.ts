@@ -109,15 +109,6 @@ export const useSpeechRecognition = (): SpeechRecognitionHook => {
 
       recognition.onend = () => {
         setState(prev => ({ ...prev, isListening: false }));
-
-        // If we're in hold-to-talk mode and still holding, restart recognition
-        if (isHolding) {
-          try {
-            recognition.start();
-          } catch (error) {
-            console.warn('Failed to restart recognition:', error);
-          }
-        }
       };
 
       recognitionRef.current = recognition;
@@ -146,7 +137,7 @@ export const useSpeechRecognition = (): SpeechRecognitionHook => {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [isHolding]);
+  }, []);
 
   const startListening = useCallback(() => {
     if (!recognitionRef.current || !state.isSupported) {

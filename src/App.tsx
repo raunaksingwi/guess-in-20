@@ -7,6 +7,8 @@ import GamePlayScreen from './screens/GamePlayScreen';
 import GameEndScreen from './screens/GameEndScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 import AudioEffectsManager from './components/AudioEffectsManager';
+import ThemeTransition from './components/ThemeTransition';
+import Modal from './components/Modal';
 // import ErrorNotificationSystem from './components/ErrorNotificationSystem';
 
 // Import hooks
@@ -15,9 +17,11 @@ import { useAudioEffects } from './hooks/useAudioEffects';
 import { useResponsive } from './hooks/useResponsive';
 
 // Import design system
-import { theme, flex, text } from './styles';
-import { ScreenTransitions } from './utils/animations';
+import { flex, text } from './styles';
 import { AppError, ErrorHandler } from './utils/errorHandling';
+
+// Import theme context
+import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 
 // Component to handle game logic with error boundary
 const GameLogicProvider: React.FC<{ children: (gameState: any) => React.ReactNode }> = ({ children }) => {
@@ -50,15 +54,17 @@ const GameLogicProvider: React.FC<{ children: (gameState: any) => React.ReactNod
   }
 };
 
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
+  const { theme } = useTheme();
   const { playEffect } = useAudioEffects();
   const { deviceType, wp, hp } = useResponsive();
   const [errorHandler] = useState(() => ErrorHandler.getInstance());
-
-  // Screen transition animations
-  const screenFade = useRef(new Animated.Value(1)).current;
-  const screenScale = useRef(new Animated.Value(1)).current;
-  const [currentPhase, setCurrentPhase] = useState<string>('intro');
+  
+  // Modal state for give up confirmation
+  const [showGiveUpModal, setShowGiveUpModal] = useState(false);
+  const [giveUpCallback, setGiveUpCallback] = useState<(() => void) | null>(null);
+  const modalFade = useRef(new Animated.Value(0)).current;
+  const modalScale = useRef(new Animated.Value(0.8)).current;
 
   // Play audio effects based on game events
   const handleGameEvent = (eventType: string, gameState: any) => {
@@ -91,12 +97,59 @@ const App: React.FC = () => {
     // Additional error handling logic could go here
   };
 
+  // Modal functions
+  const showGiveUpConfirmation = (callback: () => void) => {
+    setGiveUpCallback(() => callback);
+    setShowGiveUpModal(true);
+    Animated.parallel([
+      Animated.timing(modalFade, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalScale, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const hideGiveUpModal = () => {
+    Animated.parallel([
+      Animated.timing(modalFade, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalScale, {
+        toValue: 0.8,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setShowGiveUpModal(false);
+      setGiveUpCallback(null);
+      modalFade.setValue(0);
+      modalScale.setValue(0.8);
+    });
+  };
+
+  const handleConfirmGiveUp = () => {
+    if (giveUpCallback) {
+      giveUpCallback();
+    }
+    hideGiveUpModal();
+  };
+
+  const styles = createStyles(theme);
+
   return (
     <ErrorBoundary
       onError={handleErrorBoundaryError}
       showErrorDetails={typeof __DEV__ !== 'undefined' ? __DEV__ : false}
     >
-      <View style={styles.container}>
+      <ThemeTransition style={styles.container}>
         <AudioEffectsManager>
           <GameLogicProvider>
             {(gameState) => {
@@ -113,18 +166,6 @@ const App: React.FC = () => {
               giveUp
             } = gameState;
 
-            // Handle screen transitions
-            useEffect(() => {
-              if (gamePhase !== currentPhase) {
-                // Animate out current screen
-                const transition = ScreenTransitions.fadeScale(screenFade, screenScale);
-                transition.exit.start(() => {
-                  setCurrentPhase(gamePhase);
-                  // Animate in new screen
-                  transition.enter.start();
-                });
-              }
-            }, [gamePhase, currentPhase, screenFade, screenScale]);
 
             // Render current screen based on game phase
             const renderCurrentScreen = () => {
@@ -149,8 +190,10 @@ const App: React.FC = () => {
                       isLoading={isLoading}
                       onSendMessage={handleMessage}
                       onGiveUp={() => {
-                        handleGameEvent('give_up', gameState);
-                        giveUp();
+                        showGiveUpConfirmation(() => {
+                          handleGameEvent('give_up', gameState);
+                          giveUp();
+                        });
                       }}
                     />
                   );
@@ -196,16 +239,22 @@ const App: React.FC = () => {
             };
 
             return (
-              <Animated.View
-                style={[
-                  styles.screenContainer,
-                  {
-                    opacity: screenFade,
-                    transform: [{ scale: screenScale }]
-                  }
-                ]}
-              >
+              <View style={styles.screenContainer}>
                 {renderCurrentScreen()}
+
+                {/* Give Up Confirmation Modal */}
+                <Modal
+                  visible={showGiveUpModal}
+                  title="Give Up?"
+                  message="Are you sure you want to give up? The secret item will be revealed and the game will end."
+                  subMessage={`You've used ${questionsUsed} of ${maxQuestions} questions so far.`}
+                  confirmText="Give Up"
+                  cancelText="Keep Playing"
+                  onConfirm={handleConfirmGiveUp}
+                  onCancel={hideGiveUpModal}
+                  fadeAnim={modalFade}
+                  scaleAnim={modalScale}
+                />
 
                 {/* Error notification system overlay - temporarily disabled for debugging */}
                 {/* <ErrorNotificationSystem
@@ -214,26 +263,40 @@ const App: React.FC = () => {
                   position="top"
                   onErrorRetry={handleErrorRetry}
                 /> */}
-              </Animated.View>
+              </View>
             );
           }}
         </GameLogicProvider>
         </AudioEffectsManager>
-      </View>
+      </ThemeTransition>
     </ErrorBoundary>
   );
 };
 
-const styles = StyleSheet.create({
+// Main App wrapper with ThemeProvider
+const App: React.FC = () => {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+};
+
+// Create dynamic styles function
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background.secondary,
     // Ensure proper layout on all screen sizes
-    minHeight: '100vh',
+    minHeight: '100%',
     width: '100%',
+    margin: 0,
+    padding: 0,
+    overflow: 'visible', // Allow modals to render above
   },
   screenContainer: {
     flex: 1,
+    overflow: 'visible', // Allow modals to render above
   },
 });
 

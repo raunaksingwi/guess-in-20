@@ -90,22 +90,14 @@ class AudioEffectsEngine {
     // Configure sound based on effect type
     switch (effectType) {
       case 'yes_response':
-        // Positive, ascending tone
-        oscillator.frequency.setValueAtTime(440, now);
-        oscillator.frequency.exponentialRampToValueAtTime(660, now + 0.2);
-        envelope.gain.setValueAtTime(0.3, now);
-        envelope.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-        oscillator.type = 'sine';
-        break;
+        // Cheerful magic sparkle sound
+        this.playMagicalSparkle(now);
+        return;
 
       case 'no_response':
-        // Negative, descending tone
-        oscillator.frequency.setValueAtTime(330, now);
-        oscillator.frequency.exponentialRampToValueAtTime(220, now + 0.3);
-        envelope.gain.setValueAtTime(0.3, now);
-        envelope.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-        oscillator.type = 'triangle';
-        break;
+        // Gentle bounce sound
+        this.playGentleBounce(now);
+        return;
 
       case 'correct_guess':
         // Victory fanfare
@@ -113,12 +105,9 @@ class AudioEffectsEngine {
         return;
 
       case 'incorrect_guess':
-        // Buzzer sound
-        oscillator.frequency.setValueAtTime(150, now);
-        envelope.gain.setValueAtTime(0.4, now);
-        envelope.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
-        oscillator.type = 'sawtooth';
-        break;
+        // Playful "oops" sound
+        this.playPlayfulOops(now);
+        return;
 
       case 'game_won':
         // Celebration melody
@@ -131,55 +120,34 @@ class AudioEffectsEngine {
         return;
 
       case 'game_start':
-        // Upbeat start sound
-        oscillator.frequency.setValueAtTime(523, now);
-        oscillator.frequency.setValueAtTime(659, now + 0.1);
-        oscillator.frequency.setValueAtTime(784, now + 0.2);
-        envelope.gain.setValueAtTime(0.2, now);
-        envelope.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-        oscillator.type = 'sine';
-        break;
+        // Magical start jingle
+        this.playMagicalStart(now);
+        return;
 
       case 'give_up':
-        // Disappointed sound
-        oscillator.frequency.setValueAtTime(220, now);
-        oscillator.frequency.exponentialRampToValueAtTime(110, now + 0.8);
-        envelope.gain.setValueAtTime(0.3, now);
-        envelope.gain.exponentialRampToValueAtTime(0.01, now + 1.0);
-        oscillator.type = 'triangle';
-        break;
+        // Gentle "aww" sound
+        this.playGentleAww(now);
+        return;
 
       case 'button_click':
-        // Quick click sound
-        oscillator.frequency.setValueAtTime(800, now);
-        envelope.gain.setValueAtTime(0.1, now);
-        envelope.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-        oscillator.type = 'square';
-        break;
+        // Soft pop sound
+        this.playSoftPop(now);
+        return;
 
       case 'message_sent':
-        // Gentle notification
-        oscillator.frequency.setValueAtTime(600, now);
-        envelope.gain.setValueAtTime(0.15, now);
-        envelope.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-        oscillator.type = 'sine';
-        break;
+        // Cheerful chime
+        this.playCheerfulChime(now);
+        return;
 
       case 'notification':
-        // Attention sound
-        oscillator.frequency.setValueAtTime(880, now);
-        oscillator.frequency.setValueAtTime(1100, now + 0.1);
-        envelope.gain.setValueAtTime(0.2, now);
-        envelope.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-        oscillator.type = 'sine';
-        break;
+        // Friendly bell
+        this.playFriendlyBell(now);
+        return;
 
       default:
-        // Default beep
-        oscillator.frequency.setValueAtTime(440, now);
-        envelope.gain.setValueAtTime(0.2, now);
-        envelope.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-        oscillator.type = 'sine';
+        // Gentle chime
+        this.playGentleChime(now);
+        return;
     }
 
     oscillator.start(now);
@@ -189,8 +157,9 @@ class AudioEffectsEngine {
   private playVictoryFanfare(startTime: number) {
     if (!this.audioContext || !this.gainNode) return;
 
+    // Playful victory sound - like a cartoon success
     const notes = [523, 659, 784, 1047]; // C5, E5, G5, C6
-    const duration = 0.2;
+    const duration = 0.25;
 
     notes.forEach((frequency, index) => {
       const oscillator = this.audioContext!.createOscillator();
@@ -200,9 +169,9 @@ class AudioEffectsEngine {
       envelope.connect(this.gainNode!);
 
       oscillator.frequency.setValueAtTime(frequency, startTime + index * duration);
-      envelope.gain.setValueAtTime(0.3, startTime + index * duration);
+      envelope.gain.setValueAtTime(0.2, startTime + index * duration); // Softer volume
       envelope.gain.exponentialRampToValueAtTime(0.01, startTime + (index + 1) * duration);
-      oscillator.type = 'sine';
+      oscillator.type = 'sine'; // Keep gentle sine wave
 
       oscillator.start(startTime + index * duration);
       oscillator.stop(startTime + (index + 1) * duration);
@@ -212,14 +181,14 @@ class AudioEffectsEngine {
   private playCelebrationMelody(startTime: number) {
     if (!this.audioContext || !this.gainNode) return;
 
-    // Happy birthday-style melody
+    // Playful celebration melody - softer and more kid-friendly
     const melody = [
       { freq: 523, duration: 0.3 }, // C5
-      { freq: 523, duration: 0.2 }, // C5
-      { freq: 587, duration: 0.4 }, // D5
-      { freq: 523, duration: 0.4 }, // C5
-      { freq: 698, duration: 0.4 }, // F5
-      { freq: 659, duration: 0.8 }, // E5
+      { freq: 659, duration: 0.3 }, // E5
+      { freq: 784, duration: 0.3 }, // G5
+      { freq: 1047, duration: 0.4 }, // C6
+      { freq: 784, duration: 0.3 }, // G5
+      { freq: 1047, duration: 0.5 }, // C6
     ];
 
     let currentTime = startTime;
@@ -231,14 +200,14 @@ class AudioEffectsEngine {
       envelope.connect(this.gainNode!);
 
       oscillator.frequency.setValueAtTime(freq, currentTime);
-      envelope.gain.setValueAtTime(0.25, currentTime);
+      envelope.gain.setValueAtTime(0.18, currentTime); // Softer volume
       envelope.gain.exponentialRampToValueAtTime(0.01, currentTime + duration);
-      oscillator.type = 'sine';
+      oscillator.type = 'sine'; // Keep gentle sine wave
 
       oscillator.start(currentTime);
       oscillator.stop(currentTime + duration);
 
-      currentTime += duration;
+      currentTime += duration * 0.9; // Slight overlap for smoother melody
     });
   }
 
@@ -271,6 +240,206 @@ class AudioEffectsEngine {
 
       currentTime += duration * 0.8; // Slight overlap
     });
+  }
+
+  // Kid-friendly playful sound methods
+  private playMagicalSparkle(startTime: number) {
+    if (!this.audioContext || !this.gainNode) return;
+
+    // Ascending magical sparkle with harmonics
+    const notes = [523, 659, 784, 1047]; // C, E, G, C octave
+    
+    notes.forEach((freq, index) => {
+      const oscillator = this.audioContext!.createOscillator();
+      const envelope = this.audioContext!.createGain();
+      
+      oscillator.connect(envelope);
+      envelope.connect(this.gainNode!);
+      
+      oscillator.frequency.setValueAtTime(freq, startTime + index * 0.1);
+      envelope.gain.setValueAtTime(0.15, startTime + index * 0.1);
+      envelope.gain.exponentialRampToValueAtTime(0.01, startTime + index * 0.1 + 0.3);
+      oscillator.type = 'sine';
+      
+      oscillator.start(startTime + index * 0.1);
+      oscillator.stop(startTime + index * 0.1 + 0.3);
+    });
+  }
+
+  private playGentleBounce(startTime: number) {
+    if (!this.audioContext || !this.gainNode) return;
+
+    // Bouncing ball sound - descending bounces
+    const bounces = [440, 330, 275, 220];
+    
+    bounces.forEach((freq, index) => {
+      const oscillator = this.audioContext!.createOscillator();
+      const envelope = this.audioContext!.createGain();
+      
+      oscillator.connect(envelope);
+      envelope.connect(this.gainNode!);
+      
+      oscillator.frequency.setValueAtTime(freq, startTime + index * 0.15);
+      envelope.gain.setValueAtTime(0.12, startTime + index * 0.15);
+      envelope.gain.exponentialRampToValueAtTime(0.01, startTime + index * 0.15 + 0.2);
+      oscillator.type = 'triangle';
+      
+      oscillator.start(startTime + index * 0.15);
+      oscillator.stop(startTime + index * 0.15 + 0.2);
+    });
+  }
+
+  private playPlayfulOops(startTime: number) {
+    if (!this.audioContext || !this.gainNode) return;
+
+    // Cartoon-style "oops" sound
+    const oscillator = this.audioContext.createOscillator();
+    const envelope = this.audioContext.createGain();
+    
+    oscillator.connect(envelope);
+    envelope.connect(this.gainNode);
+    
+    // Wobbling frequency like cartoon sound
+    oscillator.frequency.setValueAtTime(200, startTime);
+    oscillator.frequency.exponentialRampToValueAtTime(160, startTime + 0.2);
+    oscillator.frequency.exponentialRampToValueAtTime(180, startTime + 0.4);
+    envelope.gain.setValueAtTime(0.12, startTime);
+    envelope.gain.exponentialRampToValueAtTime(0.01, startTime + 0.5);
+    oscillator.type = 'triangle';
+    
+    oscillator.start(startTime);
+    oscillator.stop(startTime + 0.5);
+  }
+
+  private playGentleAww(startTime: number) {
+    if (!this.audioContext || !this.gainNode) return;
+
+    // Gentle disappointed sound - more like a sigh
+    const oscillator = this.audioContext.createOscillator();
+    const envelope = this.audioContext.createGain();
+    
+    oscillator.connect(envelope);
+    envelope.connect(this.gainNode);
+    
+    oscillator.frequency.setValueAtTime(300, startTime);
+    oscillator.frequency.exponentialRampToValueAtTime(250, startTime + 0.6);
+    envelope.gain.setValueAtTime(0.1, startTime);
+    envelope.gain.exponentialRampToValueAtTime(0.01, startTime + 0.8);
+    oscillator.type = 'sine';
+    
+    oscillator.start(startTime);
+    oscillator.stop(startTime + 0.8);
+  }
+
+  private playSoftPop(startTime: number) {
+    if (!this.audioContext || !this.gainNode) return;
+
+    // Soft bubble pop sound
+    const oscillator = this.audioContext.createOscillator();
+    const envelope = this.audioContext.createGain();
+    
+    oscillator.connect(envelope);
+    envelope.connect(this.gainNode);
+    
+    oscillator.frequency.setValueAtTime(600, startTime);
+    envelope.gain.setValueAtTime(0.08, startTime);
+    envelope.gain.exponentialRampToValueAtTime(0.01, startTime + 0.1);
+    oscillator.type = 'sine';
+    
+    oscillator.start(startTime);
+    oscillator.stop(startTime + 0.1);
+  }
+
+  private playCheerfulChime(startTime: number) {
+    if (!this.audioContext || !this.gainNode) return;
+
+    // Two-note chime
+    const notes = [659, 784]; // E, G
+    
+    notes.forEach((freq, index) => {
+      const oscillator = this.audioContext!.createOscillator();
+      const envelope = this.audioContext!.createGain();
+      
+      oscillator.connect(envelope);
+      envelope.connect(this.gainNode!);
+      
+      oscillator.frequency.setValueAtTime(freq, startTime + index * 0.1);
+      envelope.gain.setValueAtTime(0.1, startTime + index * 0.1);
+      envelope.gain.exponentialRampToValueAtTime(0.01, startTime + index * 0.1 + 0.3);
+      oscillator.type = 'sine';
+      
+      oscillator.start(startTime + index * 0.1);
+      oscillator.stop(startTime + index * 0.1 + 0.3);
+    });
+  }
+
+  private playFriendlyBell(startTime: number) {
+    if (!this.audioContext || !this.gainNode) return;
+
+    // Gentle bell sound with harmonics
+    const oscillator = this.audioContext.createOscillator();
+    const envelope = this.audioContext.createGain();
+    
+    oscillator.connect(envelope);
+    envelope.connect(this.gainNode);
+    
+    oscillator.frequency.setValueAtTime(880, startTime);
+    envelope.gain.setValueAtTime(0.12, startTime);
+    envelope.gain.exponentialRampToValueAtTime(0.01, startTime + 0.5);
+    oscillator.type = 'sine';
+    
+    oscillator.start(startTime);
+    oscillator.stop(startTime + 0.5);
+  }
+
+  private playMagicalStart(startTime: number) {
+    if (!this.audioContext || !this.gainNode) return;
+
+    // Magical ascending jingle
+    const melody = [
+      { freq: 523, duration: 0.2 }, // C
+      { freq: 659, duration: 0.2 }, // E
+      { freq: 784, duration: 0.2 }, // G
+      { freq: 1047, duration: 0.4 }, // C octave
+    ];
+
+    let currentTime = startTime;
+    melody.forEach(({ freq, duration }) => {
+      const oscillator = this.audioContext!.createOscillator();
+      const envelope = this.audioContext!.createGain();
+      
+      oscillator.connect(envelope);
+      envelope.connect(this.gainNode!);
+      
+      oscillator.frequency.setValueAtTime(freq, currentTime);
+      envelope.gain.setValueAtTime(0.15, currentTime);
+      envelope.gain.exponentialRampToValueAtTime(0.01, currentTime + duration);
+      oscillator.type = 'sine';
+      
+      oscillator.start(currentTime);
+      oscillator.stop(currentTime + duration);
+      
+      currentTime += duration * 0.8; // Slight overlap
+    });
+  }
+
+  private playGentleChime(startTime: number) {
+    if (!this.audioContext || !this.gainNode) return;
+
+    // Simple gentle chime
+    const oscillator = this.audioContext.createOscillator();
+    const envelope = this.audioContext.createGain();
+    
+    oscillator.connect(envelope);
+    envelope.connect(this.gainNode);
+    
+    oscillator.frequency.setValueAtTime(523, startTime);
+    envelope.gain.setValueAtTime(0.1, startTime);
+    envelope.gain.exponentialRampToValueAtTime(0.01, startTime + 0.3);
+    oscillator.type = 'sine';
+    
+    oscillator.start(startTime);
+    oscillator.stop(startTime + 0.3);
   }
 
   destroy() {

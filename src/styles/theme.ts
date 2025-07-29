@@ -1,38 +1,45 @@
-// Design tokens and theme configuration for React Native Web
+// Modern, simplified theme configuration
 import { StyleSheet } from 'react-native';
 
-// Color palette
+// Simplified color palette - 5 levels per color
 export const colors = {
-  // Primary colors
+  // Primary - Modern blue
   primary: {
-    50: '#f0f9ff',
-    100: '#e0f2fe',
-    200: '#bae6fd',
-    300: '#7dd3fc',
-    400: '#38bdf8',
-    500: '#0ea5e9',
-    600: '#0284c7',
-    700: '#0369a1',
-    800: '#075985',
-    900: '#0c4a6e',
+    50: '#eff6ff',
+    100: '#dbeafe',
+    200: '#bfdbfe',
+    500: '#3b82f6',
+    600: '#2563eb',
+    700: '#1d4ed8',
+    900: '#1e3a8a',
   },
 
-  // Secondary colors
+  // Secondary - Modern purple
   secondary: {
-    50: '#fdf4ff',
-    100: '#fae8ff',
-    200: '#f5d0fe',
-    300: '#f0abfc',
-    400: '#e879f9',
-    500: '#d946ef',
-    600: '#c026d3',
-    700: '#a21caf',
-    800: '#86198f',
-    900: '#701a75',
+    50: '#faf5ff',
+    100: '#f3e8ff',
+    200: '#e9d5ff',
+    500: '#a855f7',
+    600: '#9333ea',
+    700: '#7c3aed',
+    900: '#581c87',
   },
 
-  // Neutral colors
+  // Accent - Modern teal
+  accent: {
+    50: '#f0fdfa',
+    100: '#ccfbf1',
+    200: '#99f6e4',
+    300: '#5eead4',
+    500: '#14b8a6',
+    600: '#0d9488',
+    700: '#0f766e',
+    900: '#134e4a',
+  },
+
+  // Neutral - Clean grays
   neutral: {
+    0: '#ffffff',
     50: '#fafafa',
     100: '#f5f5f5',
     200: '#e5e5e5',
@@ -45,112 +52,197 @@ export const colors = {
     900: '#171717',
   },
 
-  // Semantic colors
+  // Semantic colors with levels
   success: {
     50: '#f0fdf4',
     100: '#dcfce7',
     200: '#bbf7d0',
-    300: '#86efac',
-    400: '#4ade80',
     500: '#22c55e',
     600: '#16a34a',
     700: '#15803d',
-    800: '#166534',
-    900: '#14532d',
   },
-
   error: {
+    25: '#fef7f7',
     50: '#fef2f2',
     100: '#fee2e2',
-    200: '#fecaca',
-    300: '#fca5a5',
-    400: '#f87171',
+    150: '#fecaca',
+    200: '#fca5a5',
+    300: '#f87171',
     500: '#ef4444',
     600: '#dc2626',
     700: '#b91c1c',
-    800: '#991b1b',
-    900: '#7f1d1d',
   },
-
-  warning: {
-    50: '#fffbeb',
-    100: '#fef3c7',
-    200: '#fde68a',
-    300: '#fcd34d',
-    400: '#fbbf24',
-    500: '#f59e0b',
-    600: '#d97706',
-    700: '#b45309',
-    800: '#92400e',
-    900: '#78350f',
-  },
+  warning: '#f59e0b',
+  info: '#3b82f6',
 
   // Background colors
   background: {
     primary: '#ffffff',
-    secondary: '#f8fafc',
-    tertiary: '#f1f5f9',
+    secondary: '#fafbfc',
+    tertiary: '#f4f6f8',
+    elevated: '#ffffff',
+    overlay: 'rgba(0, 0, 0, 0.5)',
   },
 
   // Text colors
   text: {
-    primary: '#1e293b',
-    secondary: '#475569',
-    tertiary: '#64748b',
+    primary: '#171717',
+    secondary: '#737373',
+    tertiary: '#a3a3a3',
     inverse: '#ffffff',
+    muted: '#a3a3a3',
   },
 
   // Border colors
   border: {
-    light: '#e2e8f0',
+    light: '#f1f5f9',
+    DEFAULT: '#e5e5e5',
     medium: '#cbd5e1',
-    dark: '#94a3b8',
+    strong: '#cbd5e1',
   },
 };
 
-// Typography scale
+// Dark theme colors
+export const darkColors = {
+  // Primary - Modern blue
+  primary: {
+    50: '#172554',
+    100: '#1e3a8a',
+    200: '#1e40af',
+    500: '#3b82f6',
+    600: '#2563eb',
+    700: '#60a5fa',
+    900: '#dbeafe',
+  },
+
+  // Secondary - Modern purple
+  secondary: {
+    50: '#3b0764',
+    100: '#581c87',
+    200: '#6b21a8',
+    500: '#a855f7',
+    600: '#9333ea',
+    700: '#c084fc',
+    900: '#f3e8ff',
+  },
+
+  // Accent - Modern teal
+  accent: {
+    50: '#042f2e',
+    100: '#134e4a',
+    200: '#115e59',
+    300: '#0f766e',
+    500: '#14b8a6',
+    600: '#0d9488',
+    700: '#2dd4bf',
+    900: '#ccfbf1',
+  },
+
+  // Neutral - Dark mode grays
+  neutral: {
+    0: '#000000',
+    50: '#0a0a0a',
+    100: '#171717',
+    200: '#262626',
+    300: '#404040',
+    400: '#525252',
+    500: '#a3a3a3',
+    600: '#d4d4d4',
+    700: '#d4d4d4',
+    800: '#e5e5e5',
+    900: '#fafafa',
+  },
+
+  // Semantic colors with levels
+  success: {
+    50: '#0a3a0f',
+    100: '#15803d',
+    200: '#166534',
+    300: '#22c55e',
+    500: '#4ade80',
+    600: '#16a34a',
+    700: '#65a30d',
+  },
+  error: {
+    25: '#3f1212',
+    50: '#450a0a',
+    100: '#7f1d1d',
+    150: '#991b1b',
+    200: '#b91c1c',
+    300: '#dc2626',
+    500: '#f87171',
+    600: '#ef4444',
+    700: '#fca5a5',
+  },
+  warning: '#fbbf24',
+  info: '#60a5fa',
+
+  // Background colors
+  background: {
+    primary: '#0a0a0a',
+    secondary: '#171717',
+    tertiary: '#1a1a1a',
+    elevated: '#262626',
+    overlay: 'rgba(0, 0, 0, 0.8)',
+  },
+
+  // Text colors
+  text: {
+    primary: '#fafafa',
+    secondary: '#a3a3a3',
+    tertiary: '#737373',
+    inverse: '#171717',
+    muted: '#737373',
+  },
+
+  // Border colors
+  border: {
+    light: '#262626',
+    DEFAULT: '#404040',
+    medium: '#525252',
+    strong: '#525252',
+  },
+};
+
+// Simplified typography - 5 main sizes + 3 display
 export const typography = {
   fontSizes: {
     xs: 12,
     sm: 14,
     base: 16,
-    lg: 18,
-    xl: 20,
-    '2xl': 24,
-    '3xl': 30,
-    '4xl': 36,
-    '5xl': 48,
-    '6xl': 60,
+    lg: 20,
+    xl: 24,
+    '2xl': 32,
+    '3xl': 36,
+    '4xl': 48,
+    // Display sizes for headings
+    display: {
+      sm: 36,
+      md: 48,
+      lg: 60,
+    },
   },
 
   fontWeights: {
-    light: '300',
-    normal: '400',
-    medium: '500',
-    semibold: '600',
-    bold: '700',
-    extrabold: '800',
+    light: '300' as const,
+    regular: '400' as const,
+    normal: '400' as const,
+    medium: '500' as const,
+    semibold: '600' as const,
+    bold: '700' as const,
   },
 
   lineHeights: {
     tight: 1.25,
-    snug: 1.375,
     normal: 1.5,
-    relaxed: 1.625,
-    loose: 2,
+    relaxed: 1.75,
   },
 
-  letterSpacing: {
-    tighter: -0.05,
-    tight: -0.025,
-    normal: 0,
-    wide: 0.025,
-    wider: 0.05,
-    widest: 0.1,
-  },
+  // System font stack
+  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 };
 
-// Spacing scale (based on 4px grid)
+// Simplified spacing - 8pt grid
 export const spacing = {
   0: 0,
   1: 4,
@@ -159,44 +251,29 @@ export const spacing = {
   4: 16,
   5: 20,
   6: 24,
-  7: 28,
   8: 32,
-  9: 36,
   10: 40,
   12: 48,
-  14: 56,
   16: 64,
   20: 80,
   24: 96,
-  28: 112,
-  32: 128,
-  36: 144,
-  40: 160,
-  44: 176,
-  48: 192,
-  52: 208,
-  56: 224,
-  60: 240,
-  64: 256,
-  72: 288,
-  80: 320,
-  96: 384,
 };
 
-// Border radius scale
+// Clean border radius
 export const borderRadius = {
   none: 0,
-  sm: 2,
-  base: 4,
-  md: 6,
-  lg: 8,
-  xl: 12,
-  '2xl': 16,
-  '3xl': 24,
+  sm: 4,
+  base: 8,
+  DEFAULT: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  '2xl': 32,
+  '3xl': 48,
   full: 9999,
 };
 
-// Shadow definitions
+// Simplified shadows - 3 levels
 export const shadows = {
   sm: {
     shadowColor: '#000',
@@ -207,85 +284,105 @@ export const shadows = {
   },
   base: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  DEFAULT: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
   },
   md: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 4,
   },
   lg: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 5,
   },
   xl: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.1,
-    shadowRadius: 25,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 6,
   },
 };
 
-// Component-specific theme tokens
-export const components = {
-  button: {
-    primary: {
-      backgroundColor: colors.primary[600],
-      borderColor: colors.primary[600],
-      color: colors.text.inverse,
-    },
-    secondary: {
-      backgroundColor: 'transparent',
-      borderColor: colors.primary[600],
-      color: colors.primary[600],
-    },
-    success: {
-      backgroundColor: colors.success[600],
-      borderColor: colors.success[600],
-      color: colors.text.inverse,
-    },
-    error: {
-      backgroundColor: colors.error[600],
-      borderColor: colors.error[600],
-      color: colors.text.inverse,
-    },
-  },
-
-  card: {
-    backgroundColor: colors.background.primary,
-    borderColor: colors.border.light,
-    borderRadius: borderRadius.lg,
-    padding: spacing[4],
-    ...shadows.base,
-  },
-
-  input: {
-    backgroundColor: colors.background.primary,
-    borderColor: colors.border.medium,
-    borderRadius: borderRadius.md,
-    padding: spacing[3],
-    fontSize: typography.fontSizes.base,
-    color: colors.text.primary,
-  },
+// Animation durations
+export const animations = {
+  fast: 200,
+  normal: 300,
+  slow: 500,
 };
 
-// Theme object combining all tokens
-export const theme = {
+// Z-index levels
+export const zIndex = {
+  base: 0,
+  dropdown: 1000,
+  sticky: 1100,
+  modal: 1300,
+  popover: 1400,
+  tooltip: 1500,
+};
+
+// Create theme objects
+export const lightTheme = {
   colors,
   typography,
   spacing,
   borderRadius,
   shadows,
-  components,
+  animations,
+  zIndex,
 };
+
+export const darkTheme = {
+  colors: darkColors,
+  typography,
+  spacing,
+  borderRadius,
+  shadows: {
+    sm: {
+      ...shadows.sm,
+      shadowOpacity: 0.3,
+    },
+    base: {
+      ...shadows.base,
+      shadowOpacity: 0.4,
+    },
+    DEFAULT: {
+      ...shadows.DEFAULT,
+      shadowOpacity: 0.4,
+    },
+    md: {
+      ...shadows.md,
+      shadowOpacity: 0.45,
+    },
+    lg: {
+      ...shadows.lg,
+      shadowOpacity: 0.5,
+    },
+    xl: {
+      ...shadows.xl,
+      shadowOpacity: 0.6,
+    },
+  },
+  animations,
+  zIndex,
+};
+
+// Default to light theme
+export const theme = lightTheme;
 
 export default theme;

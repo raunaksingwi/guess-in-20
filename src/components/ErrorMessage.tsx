@@ -155,7 +155,7 @@ const ErrorMessage: React.FC<ErrorMessageProps> = ({
             onPress={onDismiss}
             style={styles.dismissButton}
           >
-            <Icon name="close" size={20} color={theme.colors.neutral[400]} />
+            <Icon name="close" size={20} color={theme.colors.neutral[500]} />
           </TouchableOpacity>
         )}
       </View>
@@ -191,7 +191,7 @@ const ErrorMessage: React.FC<ErrorMessageProps> = ({
             <Text style={[
               text.xs,
               {
-                color: theme.colors.neutral[400],
+                color: theme.colors.neutral[500],
                 fontFamily: 'monospace'
               },
               spacing.mt2

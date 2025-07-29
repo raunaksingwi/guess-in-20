@@ -49,71 +49,76 @@ export const useGameLogic = () => {
   const handleMessage = useCallback(async (message: string) => {
     if (gamePhase !== 'playing' || questionsUsed >= maxQuestions) return;
 
+    // Create entry ID that we can reference later
+    const entryId = Date.now().toString();
+    const newQuestionCount = questionsUsed + 1;
+
+    // Immediately add the user's message to the history
+    const pendingEntry: GameEntry = {
+      id: entryId,
+      type: 'question', // We'll update this if it's a guess
+      content: message,
+      response: '', // Empty response initially
+      questionNumber: newQuestionCount
+    };
+
+    setGameHistory(prev => [...prev, pendingEntry]);
+    setQuestionsUsed(newQuestionCount);
     setIsLoading(true);
 
     try {
       const llmResponse = await llmService.evaluateInput(message, questionsUsed);
 
-      if (llmResponse.type === 'clarification') {
-        // Handle clarification - does NOT count as a question
-        const newEntry: GameEntry = {
-          id: Date.now().toString(),
-          type: 'question',
-          content: message,
-          response: llmResponse.content,
-          questionNumber: undefined // No question number for clarifications
-        };
+      // Update the existing entry with the response
+      setGameHistory(prev => prev.map(entry => {
+        if (entry.id === entryId) {
+          if (llmResponse.type === 'clarification') {
+            // Handle clarification - revert question count since it doesn't count
+            setQuestionsUsed(questionsUsed); // Reset to original count
+            return {
+              ...entry,
+              response: llmResponse.content,
+              questionNumber: undefined // No question number for clarifications
+            };
+          } else if (llmResponse.type === 'guess_evaluation') {
+            // Update as guess
+            const updatedEntry = {
+              ...entry,
+              type: 'guess' as const,
+              response: llmResponse.content,
+              isCorrect: llmResponse.isCorrect,
+              questionNumber: newQuestionCount
+            };
 
-        setGameHistory(prev => [...prev, newEntry]);
-        // Don't increment questionsUsed for clarifications
-      } else {
-        // All other inputs count as questions
-        const newQuestionCount = questionsUsed + 1;
+            if (llmResponse.isCorrect) {
+              // Player won with correct guess
+              setGamePhase('won');
+            } else {
+              // Incorrect guess, but game continues if questions remain
+              if (newQuestionCount >= maxQuestions) {
+                setGamePhase('lost');
+              }
+            }
 
-        if (llmResponse.type === 'guess_evaluation') {
-          // Handle as guess - but still counts as a question
-          const newEntry: GameEntry = {
-            id: Date.now().toString(),
-            type: 'guess',
-            content: message,
-            response: llmResponse.content,
-            isCorrect: llmResponse.isCorrect,
-            questionNumber: newQuestionCount
-          };
-
-          setGameHistory(prev => [...prev, newEntry]);
-          setQuestionsUsed(newQuestionCount);
-
-          if (llmResponse.isCorrect) {
-            // Player won with correct guess
-            setGamePhase('won');
+            return updatedEntry;
           } else {
-            // Incorrect guess, but game continues if questions remain
+            // Handle as regular question
+            const updatedEntry = {
+              ...entry,
+              response: llmResponse.content,
+              questionNumber: newQuestionCount
+            };
+
+            // Check if game should end due to question limit
             if (newQuestionCount >= maxQuestions) {
               setGamePhase('lost');
             }
-          }
-        } else {
-          // Handle as regular question
-          const newEntry: GameEntry = {
-            id: Date.now().toString(),
-            type: 'question',
-            content: message,
-            response: llmResponse.content,
-            questionNumber: newQuestionCount
-          };
 
-          setGameHistory(prev => [...prev, newEntry]);
-          setQuestionsUsed(newQuestionCount);
-
-          // Audio feedback will be handled by text-to-speech
-
-          // Check if game should end due to question limit
-          if (newQuestionCount >= maxQuestions) {
-            setGamePhase('lost');
+            return updatedEntry;
           }
         }
-      }
+        return entry;
+      }));
     } catch (error) {
       console.error("Failed to get response:", error);
 
@@ -131,16 +136,20 @@ export const useGameLogic = () => {
         );
       }
 
-      // Add error message to game history for user feedback
-      const errorEntry: GameEntry = {
-        id: Date.now().toString(),
-        type: 'question',
-        content: message,
-        response: 'Sorry, there was an error processing your message. Please try again.',
-        questionNumber: undefined // Don't count error responses as questions
-      };
-
-      setGameHistory(prev => [...prev, errorEntry]);
+      // Update the pending entry with error message
+      setGameHistory(prev => prev.map(entry => {
+        if (entry.id === entryId) {
+          return {
+            ...entry,
+            response: 'Sorry, there was an error processing your message. Please try again.',
+            questionNumber: undefined // Don't count error responses as questions
+          };
+        }
+        return entry;
+      }));
+      
+      // Reset question count since this was an error
+      setQuestionsUsed(questionsUsed);
     } finally {
       setIsLoading(false);
     }

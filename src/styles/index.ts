@@ -1,5 +1,17 @@
 // Main styles export file
-export { default as theme, colors, typography, spacing as themeSpacing, borderRadius, shadows, components as themeComponents } from './theme';
+export { 
+  default as theme, 
+  lightTheme,
+  darkTheme,
+  colors, 
+  darkColors,
+  typography, 
+  spacing as themeSpacing, 
+  borderRadius, 
+  shadows,
+  animations,
+  zIndex
+} from './theme';
 
 export {
   default as utilities,
@@ -15,7 +27,7 @@ export {
   combineStyles
 } from './utilities';
 
-export { default as iconConfig, loadIconFonts, iconSizes, gameIcons } from '../utils/iconConfig';
+export { default as iconConfig, loadIconFonts, iconSizes } from '../utils/iconConfig';
 
 // Initialize icon fonts for web
 import { loadIconFonts } from '../utils/iconConfig';

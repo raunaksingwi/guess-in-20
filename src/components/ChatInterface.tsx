@@ -9,8 +9,9 @@ import {
   Animated,
 } from 'react-native';
 import { GameEntry } from '../types/game';
-import { theme, flex, text, spacing } from '../styles';
-import VoiceInput from './VoiceInput';
+import { flex, text, spacing } from '../styles';
+import { useTheme } from '../contexts/ThemeContext';
+import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import AudioManager from './AudioManager';
 import { useAudioEffects } from '../hooks/useAudioEffects';
 import { useResponsive } from '../hooks/useResponsive';
@@ -24,6 +25,7 @@ import {
   createLoadingDotsAnimation,
   AnimationPresets
 } from '../utils/animations';
+import { QuestionMarkIcon, LightbulbIcon, MicIcon, ChevronRightIcon } from '../components/icons';
 
 interface ChatInterfaceProps {
   entries: GameEntry[];
@@ -47,14 +49,25 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
   enableTextToSpeech = true,
 }) => {
   const [message, setMessage] = useState('');
-  const [showVoiceInput, setShowVoiceInput] = useState(false);
   const [latestAIResponse, setLatestAIResponse] = useState<string>('');
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isVoiceHolding, setIsVoiceHolding] = useState(false);
+  
+  // Speech recognition hook
+  const {
+    state: speechState,
+    startHoldToTalk,
+    stopHoldToTalk,
+    resetTranscript
+  } = useSpeechRecognition();
   const scrollViewRef = useRef<ScrollView>(null);
   const inputRef = useRef<TextInput>(null);
   const { playEffect } = useAudioEffects();
   const { deviceType, responsiveSpacing, responsiveFontSize, wp } = useResponsive();
   const { keyboardVisible, keyboardHeight } = useKeyboardHandler();
+  const { theme } = useTheme();
+
+  const styles = createStyles(theme);
 
   // Animation values for messages
   const messageAnimations = useRef<Map<string, {
@@ -106,9 +119,9 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
     }
   }, [entries]);
 
-  // Loading dots animation
+  // Loading dots animation - only show for API loading, not speech
   useEffect(() => {
-    if (disabled || isSpeaking) {
+    if (disabled && !isSpeaking) {
       createLoadingDotsAnimation(loadingDot1, loadingDot2, loadingDot3).start();
     } else {
       // Reset dots when not loading
@@ -124,6 +137,18 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
       inputRef.current?.focus();
     }
   }, [disabled, message]);
+
+  // Handle speech recognition transcript
+  useEffect(() => {
+    if (speechState.transcript && !speechState.isListening && !isVoiceHolding) {
+      const transcript = speechState.transcript.trim();
+      if (transcript && !disabled) {
+        playEffect('message_sent');
+        onSubmitMessage(transcript);
+        resetTranscript();
+      }
+    }
+  }, [speechState.transcript, speechState.isListening, isVoiceHolding, disabled, onSubmitMessage, playEffect, resetTranscript]);
 
   // Track latest AI response for text-to-speech and audio effects
   useEffect(() => {
@@ -164,17 +189,17 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
     }
   }, 300);
 
-  const handleVoiceTranscript = (transcript: string) => {
-    if (transcript.trim() && !disabled) {
-      playEffect('message_sent');
-      onSubmitMessage(transcript.trim());
-      setShowVoiceInput(false);
-    }
-  };
-
-  const toggleVoiceInput = () => {
+  const handleVoicePressIn = () => {
+    if (disabled || questionsUsed >= maxQuestions || !speechState.isSupported) return;
+    
     playEffect('button_click');
-    setShowVoiceInput(!showVoiceInput);
+    setIsVoiceHolding(true);
+    startHoldToTalk();
+  };
+  
+  const handleVoicePressOut = () => {
+    setIsVoiceHolding(false);
+    stopHoldToTalk();
   };
 
   const renderEntry = (entry: GameEntry, index: number) => {
@@ -182,13 +207,6 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
     const isGuess = entry.type === 'guess';
     const animation = getMessageAnimation(entry.id);
 
-    // Responsive message width
-    const messageMaxWidth = deviceType.isPhone ? '90%' : deviceType.isTablet ? '85%' : '80%';
-    const messagePadding = responsiveSpacing({
-      xs: theme.spacing[2],
-      sm: theme.spacing[3],
-      md: theme.spacing[4],
-    });
 
     return (
       <Animated.View
@@ -205,32 +223,30 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
         ]}
       >
         {/* User Message */}
-        <View style={[
-          styles.messageContainer,
-          styles.userMessage,
-          { maxWidth: messageMaxWidth, padding: messagePadding }
-        ]}>
-          <View style={styles.messageHeader}>
-            <Text style={[text.sm, text.medium, styles.messageLabel]}>
-              {isGuess ? 'Your Guess' : `Question ${entry.questionNumber || questionsUsed}`}
-            </Text>
+        <View style={styles.userMessageWrapper}>
+          <View style={styles.userMessageBubble}>
+            <Text style={styles.userMessageText}>{entry.content}</Text>
+            {isGuess && entry.isCorrect !== undefined && (
+              <View style={[
+                styles.guessIndicator,
+                entry.isCorrect ? styles.correctGuess : styles.incorrectGuess
+              ]}>
+                <Text style={styles.guessIndicatorText}>
+                  {entry.isCorrect ? '✓' : '✗'}
+                </Text>
+              </View>
+            )}
           </View>
-          <Text style={[text.base, styles.messageText]}>{entry.content}</Text>
         </View>
 
-        {/* AI Response */}
-        <View style={[
-          styles.messageContainer,
-          styles.aiMessage,
-          { maxWidth: messageMaxWidth, padding: messagePadding }
-        ]}>
-          <View style={styles.messageHeader}>
-            <Text style={[text.sm, text.medium, styles.aiLabel]}>
-              {isGuess ? (entry.isCorrect ? '🎉 Correct!' : '❌ Incorrect') : 'Answer'}
-            </Text>
+        {/* AI Response - only show if there's a response */}
+        {entry.response && (
+          <View style={styles.aiMessageWrapper}>
+            <View style={styles.aiMessageBubble}>
+              <Text style={styles.aiMessageText}>{entry.response}</Text>
+            </View>
           </View>
-          <Text style={[text.base, styles.aiMessageText]}>{entry.response}</Text>
-        </View>
+        )}
       </Animated.View>
     );
   };
@@ -250,127 +266,148 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
       >
         {entries.length === 0 ? (
           <View style={styles.welcomeContainer}>
-            <Text style={[text.lg, text.medium, styles.welcomeTitle]}>
-              Ready to play!
+            <View style={styles.welcomeIcon}>
+              <View style={styles.welcomeIconBackground}>
+                <QuestionMarkIcon size={32} color={theme.colors.primary[600]} />
+              </View>
+            </View>
+            <Text style={styles.welcomeTitle}>
+              Let's Play 20 Questions!
             </Text>
-            <Text style={[text.base, text.secondary, styles.welcomeText]}>
-              Ask your first yes/no question to start guessing what I'm thinking of.
+            <Text style={styles.welcomeText}>
+              I'm thinking of something interesting. Ask me yes or no questions to figure out what it is. You have 20 questions to solve the mystery!
             </Text>
+            <View style={styles.welcomeHint}>
+              <View style={styles.welcomeHintIcon}>
+                <LightbulbIcon size={16} color={theme.colors.warning[600]} />
+              </View>
+              <Text style={styles.welcomeHintText}>
+                Start with broad categories like "Is it alive?" or "Can I hold it?"
+              </Text>
+            </View>
           </View>
         ) : (
           entries.map(renderEntry)
         )}
 
-        {/* Loading indicator */}
-        {(disabled || isSpeaking) && (
+        {/* Loading indicator - only show for API response, not speech */}
+        {disabled && !isSpeaking && (
           <View style={styles.loadingContainer}>
-            <View style={styles.loadingDots}>
-              <Animated.View style={[styles.dot, styles.dot1, { opacity: loadingDot1 }]} />
-              <Animated.View style={[styles.dot, styles.dot2, { opacity: loadingDot2 }]} />
-              <Animated.View style={[styles.dot, styles.dot3, { opacity: loadingDot3 }]} />
+            <View style={styles.aiMessageWrapper}>
+              <View style={styles.loadingBubble}>
+                <View style={styles.loadingDots}>
+                  <Animated.View style={[styles.dot, { opacity: loadingDot1 }]} />
+                  <Animated.View style={[styles.dot, { opacity: loadingDot2 }]} />
+                  <Animated.View style={[styles.dot, { opacity: loadingDot3 }]} />
+                </View>
+              </View>
             </View>
-            <Text style={[text.sm, text.secondary, styles.loadingText]}>
-              {isSpeaking ? 'Speaking...' : 'Thinking...'}
-            </Text>
           </View>
         )}
       </ScrollView>
 
-      {/* Input Area */}
+      {/* Modern Input Area */}
       <View style={[
         styles.inputContainer,
-        { padding: responsiveSpacing({ xs: theme.spacing[3], sm: theme.spacing[4] }) }
+        { padding: responsiveSpacing({ xs: theme.spacing[4], sm: theme.spacing[5] }) }
       ]}>
-        {/* Voice Input Section */}
-        {enableVoiceInput && showVoiceInput && (
-          <View style={styles.voiceInputContainer}>
-            <VoiceInput
-              onTranscript={handleVoiceTranscript}
-              disabled={disabled || questionsUsed >= maxQuestions}
-              placeholder="Hold to speak your question or guess"
-            />
-          </View>
-        )}
-
-        {/* Text Input Section */}
-        {!showVoiceInput && (
-          <View style={styles.inputRow}>
-            <TextInput
-              ref={inputRef}
-              style={[styles.textInput, disabled && styles.textInputDisabled]}
-              value={message}
-              onChangeText={setMessage}
-              placeholder={
-                questionsUsed >= maxQuestions
-                  ? "Game over - no more questions"
-                  : "Ask a yes/no question or make your guess..."
-              }
-              placeholderTextColor={theme.colors.text.tertiary}
-              editable={!disabled && questionsUsed < maxQuestions}
-              multiline={false}
-              onSubmitEditing={handleSubmit}
-              returnKeyType="send"
-            />
-            <Animated.View style={{ transform: [{ scale: sendButtonScale }] }}>
-              <TouchableOpacity
-                style={[
-                  styles.sendButton,
-                  touchableStyles.button.style,
-                  (!message.trim() || disabled || questionsUsed >= maxQuestions) && styles.sendButtonDisabled,
-                ]}
-                onPress={handleSubmit}
-                disabled={!message.trim() || disabled || questionsUsed >= maxQuestions}
-                activeOpacity={touchableStyles.button.activeOpacity}
-                {...accessibilityHelpers.button(
-                  'Send message',
-                  'Send your question or guess'
+        {/* Modern Input Row */}
+        <View style={styles.modernInputRow}>
+            {/* Input with embedded buttons */}
+            <View style={[
+              styles.modernInputContainer,
+              disabled && styles.modernInputContainerDisabled
+            ]}>
+              <TextInput
+                ref={inputRef}
+                style={[styles.modernTextInput]}
+                value={message}
+                onChangeText={setMessage}
+                placeholder={
+                  questionsUsed >= maxQuestions
+                    ? "Game over - no more questions"
+                    : "Ask a yes/no question or make your guess..."
+                }
+                placeholderTextColor={theme.colors.text.tertiary}
+                editable={!disabled && questionsUsed < maxQuestions}
+                multiline={false}
+                onSubmitEditing={handleSubmit}
+                returnKeyType="send"
+              />
+              
+              {/* Right side buttons */}
+              <View style={styles.inputButtonsContainer}>
+                {/* Voice button - Press and Hold */}
+                {enableVoiceInput && (
+                  <TouchableOpacity
+                    style={[
+                      styles.modernInputButton,
+                      (isVoiceHolding || speechState.isListening) && styles.modernInputButtonActive,
+                      (disabled || questionsUsed >= maxQuestions) && styles.modernInputButtonDisabled,
+                    ]}
+                    onPressIn={handleVoicePressIn}
+                    onPressOut={handleVoicePressOut}
+                    disabled={disabled || questionsUsed >= maxQuestions}
+                    activeOpacity={0.6}
+                    {...accessibilityHelpers.button(
+                      'Voice input',
+                      'Hold to speak your question or guess'
+                    )}
+                  >
+                    <MicIcon 
+                      size={20} 
+                      color={(isVoiceHolding || speechState.isListening) ? theme.colors.primary[700] : theme.colors.text.secondary}
+                    />
+                  </TouchableOpacity>
                 )}
-              >
-                <Text style={[
-                  styles.sendButtonText,
-                  (!message.trim() || disabled || questionsUsed >= maxQuestions) && styles.sendButtonTextDisabled,
-                ]}>
-                  Send
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
+                
+                {/* Send button */}
+                <Animated.View style={{ transform: [{ scale: sendButtonScale }] }}>
+                  <TouchableOpacity
+                    style={[
+                      styles.modernSendButton,
+                      (!message.trim() || disabled || questionsUsed >= maxQuestions) && styles.modernSendButtonDisabled,
+                    ]}
+                    onPress={handleSubmit}
+                    disabled={!message.trim() || disabled || questionsUsed >= maxQuestions}
+                    activeOpacity={0.6}
+                    {...accessibilityHelpers.button(
+                      'Send message',
+                      'Send your question or guess'
+                    )}
+                  >
+                    <ChevronRightIcon 
+                      size={18} 
+                      color={(!message.trim() || disabled || questionsUsed >= maxQuestions) ? theme.colors.text.muted : theme.colors.text.inverse}
+                    />
+                  </TouchableOpacity>
+                </Animated.View>
+              </View>
+            </View>
+          </View>
+
+        {/* Voice Input Status - show when listening */}
+        {enableVoiceInput && (speechState.isListening || isVoiceHolding) && (
+          <View style={styles.voiceStatusContainer}>
+            <View style={styles.voiceStatusRow}>
+              <View style={styles.voiceStatusDot} />
+              <Text style={styles.voiceStatusText}>
+                {speechState.isListening ? 'Listening... Release to send' : 'Starting...'}
+              </Text>
+            </View>
+            {speechState.transcript && (
+              <Text style={styles.voiceTranscriptPreview}>
+                "{speechState.transcript}"
+              </Text>
+            )}
           </View>
         )}
 
-        {/* Input Mode Toggle and Counter */}
-        <View style={styles.bottomRow}>
-          {enableVoiceInput && (
-            <TouchableOpacity
-              style={[
-                styles.voiceToggleButton,
-                touchableStyles.button.style,
-                showVoiceInput && styles.voiceToggleButtonActive,
-                (disabled || questionsUsed >= maxQuestions) && styles.voiceToggleButtonDisabled,
-              ]}
-              onPress={toggleVoiceInput}
-              disabled={disabled || questionsUsed >= maxQuestions}
-              activeOpacity={touchableStyles.button.activeOpacity}
-              {...accessibilityHelpers.button(
-                showVoiceInput ? 'Switch to typing' : 'Switch to voice input',
-                showVoiceInput ? 'Tap to use keyboard input' : 'Tap to use voice input'
-              )}
-            >
-              <Text style={[
-                styles.voiceToggleText,
-                showVoiceInput && styles.voiceToggleTextActive,
-                (disabled || questionsUsed >= maxQuestions) && styles.voiceToggleTextDisabled,
-              ]}>
-                {showVoiceInput ? '⌨️ Type' : '🎤 Voice'}
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Question Counter */}
-          <View style={styles.counterContainer}>
-            <Text style={[text.xs, text.secondary]}>
-              {questionsUsed} of {maxQuestions} questions used
-            </Text>
-          </View>
+        {/* Question Counter */}
+        <View style={styles.modernCounterContainer}>
+          <Text style={[text.xs, text.secondary]}>
+            {questionsUsed} of {maxQuestions} questions used
+          </Text>
         </View>
       </View>
     </View>
@@ -390,7 +427,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background.secondary,
@@ -407,17 +444,71 @@ const styles = StyleSheet.create({
   // Welcome Message
   welcomeContainer: {
     alignItems: 'center',
-    paddingVertical: theme.spacing[8],
-    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[12],
+    paddingHorizontal: theme.spacing[6],
   },
+  
+  welcomeIcon: {
+    marginBottom: theme.spacing[6],
+  },
+  
+  welcomeIconBackground: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: theme.colors.accent[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...theme.shadows.md,
+  },
+  
+  welcomeIconText: {
+    fontSize: 32,
+  },
+  
   welcomeTitle: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes['2xl'],
+    fontWeight: theme.typography.fontWeights.bold,
     color: theme.colors.text.primary,
-    marginBottom: theme.spacing[2],
     textAlign: 'center',
+    marginBottom: theme.spacing[4],
   },
+  
   welcomeText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.base,
+    fontWeight: theme.typography.fontWeights.normal,
+    color: theme.colors.text.secondary,
     textAlign: 'center',
     lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.base,
+    marginBottom: theme.spacing[6],
+  },
+  
+  welcomeHint: {
+    backgroundColor: theme.colors.accent[50],
+    borderRadius: theme.borderRadius.xl,
+    borderWidth: 1,
+    borderColor: theme.colors.accent[200],
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing[2],
+  },
+  
+  welcomeHintIcon: {
+    flexShrink: 0,
+  },
+  
+  welcomeHintText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.accent[700],
+    textAlign: 'center',
+    lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.sm,
+    flex: 1,
   },
 
   // Entry Container
@@ -425,177 +516,290 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing[4],
   },
 
-  // Message Containers
-  messageContainer: {
+  // Message Wrappers
+  userMessageWrapper: {
+    alignItems: 'flex-end',
     marginBottom: theme.spacing[2],
-    borderRadius: theme.borderRadius.lg,
+    paddingHorizontal: theme.spacing[4],
   },
-  userMessage: {
-    backgroundColor: theme.colors.primary[50],
-    borderColor: theme.colors.primary[200],
-    borderWidth: 1,
-    alignSelf: 'flex-end',
-  },
-  aiMessage: {
-    backgroundColor: theme.colors.background.primary,
-    borderColor: theme.colors.border.light,
-    borderWidth: 1,
-    alignSelf: 'flex-start',
-    ...theme.shadows.sm,
+  
+  aiMessageWrapper: {
+    alignItems: 'flex-start',
+    paddingHorizontal: theme.spacing[4],
   },
 
-  // Message Headers
-  messageHeader: {
-    marginBottom: theme.spacing[1],
+  // Message Bubbles
+  userMessageBubble: {
+    backgroundColor: theme.colors.primary[500],
+    borderRadius: theme.borderRadius.lg,
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
+    maxWidth: '80%',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  messageLabel: {
-    color: theme.colors.primary[600],
+  
+  aiMessageBubble: {
+    backgroundColor: theme.colors.background.elevated,
+    borderRadius: theme.borderRadius.lg,
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
+    maxWidth: '80%',
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
   },
-  aiLabel: {
-    color: theme.colors.text.secondary,
+
+  // Guess Indicator
+  guessIndicator: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: theme.spacing[2],
+  },
+  
+  correctGuess: {
+    backgroundColor: theme.colors.success[500],
+  },
+  
+  incorrectGuess: {
+    backgroundColor: theme.colors.error[500],
+  },
+  
+  guessIndicatorText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.xs,
+    fontWeight: theme.typography.fontWeights.bold,
+    color: theme.colors.text.inverse,
   },
 
   // Message Text
-  messageText: {
-    color: theme.colors.text.primary,
-    lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.base,
+  userMessageText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.base,
+    fontWeight: theme.typography.fontWeights.normal,
+    color: theme.colors.text.inverse,
+    lineHeight: theme.typography.lineHeights.normal * theme.typography.fontSizes.base,
+    flex: 1,
   },
+  
   aiMessageText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.base,
+    fontWeight: theme.typography.fontWeights.normal,
     color: theme.colors.text.primary,
-    lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.base,
+    lineHeight: theme.typography.lineHeights.normal * theme.typography.fontSizes.base,
   },
 
   // Loading
   loadingContainer: {
-    alignItems: 'center',
-    paddingVertical: theme.spacing[4],
+    marginBottom: theme.spacing[4],
   },
+  
+  loadingBubble: {
+    backgroundColor: theme.colors.background.elevated,
+    borderRadius: theme.borderRadius.lg,
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+  },
+  
   loadingDots: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing[2],
+    gap: theme.spacing[1],
   },
+  
   dot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: theme.colors.primary[400],
-    marginHorizontal: 2,
-  },
-  dot1: {
-    // Opacity controlled by animation
-  },
-  dot2: {
-    // Opacity controlled by animation
-  },
-  dot3: {
-    // Opacity controlled by animation
-  },
-  loadingText: {
-    textAlign: 'center',
+    backgroundColor: theme.colors.accent[500],
   },
 
-  // Input Area
+  // Modern Input Area - more mobile-friendly padding
   inputContainer: {
     backgroundColor: theme.colors.background.primary,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border.light,
-    ...theme.shadows.sm,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    marginBottom: theme.spacing[2],
-  },
-  textInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: theme.colors.border.medium,
-    borderRadius: theme.borderRadius.md,
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[3],
-    fontSize: theme.typography.fontSizes.base,
-    color: theme.colors.text.primary,
-    backgroundColor: theme.colors.background.primary,
-    marginRight: theme.spacing[2],
-    maxHeight: 100,
-  },
-  textInputDisabled: {
-    backgroundColor: theme.colors.neutral[100],
-    color: theme.colors.text.tertiary,
-  },
-
-  // Send Button
-  sendButton: {
-    backgroundColor: theme.colors.primary[600],
     paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[3],
-    borderRadius: theme.borderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 60,
-    ...theme.shadows.sm,
+    paddingTop: theme.spacing[5],
+    paddingBottom: theme.spacing[8],
+    ...theme.shadows.lg,
   },
-  sendButtonDisabled: {
-    backgroundColor: theme.colors.neutral[300],
-  },
-  sendButtonText: {
-    color: theme.colors.text.inverse,
-    fontSize: theme.typography.fontSizes.sm,
-    fontWeight: theme.typography.fontWeights.medium,
-  },
-  sendButtonTextDisabled: {
-    color: theme.colors.text.tertiary,
-  },
-
-  // Voice Input
-  voiceInputContainer: {
-    paddingVertical: theme.spacing[4],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border.light,
+  
+  // Modern Input Row
+  modernInputRow: {
     marginBottom: theme.spacing[3],
   },
-
-  // Bottom Row
-  bottomRow: {
+  
+  modernInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    backgroundColor: theme.colors.background.primary,
+    borderWidth: 2,
+    borderColor: theme.colors.border.light,
+    borderRadius: theme.borderRadius['2xl'],
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[4],
+    minHeight: 56,
+    ...theme.shadows.sm,
+    // Add focus state
+    ':focus-within': {
+      borderColor: theme.colors.primary[500],
+      ...theme.shadows.DEFAULT,
+    },
   },
-
-  // Voice Toggle Button
-  voiceToggleButton: {
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[2],
-    borderRadius: theme.borderRadius.md,
-    backgroundColor: theme.colors.neutral[100],
-    borderWidth: 1,
-    borderColor: theme.colors.border.medium,
-  },
-  voiceToggleButtonActive: {
-    backgroundColor: theme.colors.primary[100],
-    borderColor: theme.colors.primary[300],
-  },
-  voiceToggleButtonDisabled: {
+  
+  modernInputContainerDisabled: {
     backgroundColor: theme.colors.neutral[50],
     borderColor: theme.colors.neutral[200],
+    opacity: 0.8,
   },
-  voiceToggleText: {
-    fontSize: theme.typography.fontSizes.sm,
+  
+  modernTextInput: {
+    flex: 1,
+    fontSize: theme.typography.fontSizes.base,
+    fontFamily: theme.typography.fontFamily,
+    fontWeight: theme.typography.fontWeights.regular,
+    color: theme.colors.text.primary,
+    paddingVertical: theme.spacing[3],
+    marginRight: theme.spacing[3],
+    lineHeight: theme.typography.lineHeights.normal * theme.typography.fontSizes.base,
+    outline: 'none',
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    // Better placeholder styling
+    '::placeholder': {
+      color: theme.colors.text.muted,
+      opacity: 0.8,
+    },
+  },
+  
+  // Input Buttons Container
+  inputButtonsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing[1],
+  },
+  
+  // Modern Input Button (mic) - bigger for mobile
+  modernInputButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.colors.background.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    ...theme.shadows.sm,
+  },
+  
+  modernInputButtonActive: {
+    backgroundColor: theme.colors.primary[100],
+    borderColor: theme.colors.primary[500],
+    transform: [{ scale: 0.95 }],
+    ...theme.shadows.md,
+  },
+  
+  modernInputButtonDisabled: {
+    opacity: 0.4,
+  },
+  
+  modernInputButtonIcon: {
+    fontSize: 16,
     color: theme.colors.text.secondary,
-    fontWeight: theme.typography.fontWeights.medium,
+    fontFamily: 'system-ui, -apple-system', // Force system emoji
+    textRendering: 'auto',
+    fontVariantEmoji: 'text', // Force text style emoji
   },
-  voiceToggleTextActive: {
+  
+  modernInputButtonIconActive: {
     color: theme.colors.primary[700],
   },
-  voiceToggleTextDisabled: {
+  
+  modernInputButtonIconDisabled: {
     color: theme.colors.text.tertiary,
   },
-
-  // Counter
-  counterContainer: {
+  
+  // Modern Send Button - bigger for mobile
+  modernSendButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.colors.primary[500],
     alignItems: 'center',
+    justifyContent: 'center',
+    ...theme.shadows.md,
+    borderWidth: 0,
   },
+  
+  modernSendButtonDisabled: {
+    backgroundColor: theme.colors.neutral[200],
+    opacity: 0.6,
+    ...theme.shadows.sm,
+  },
+  
+  modernSendButtonIcon: {
+    fontSize: 14,
+    color: theme.colors.text.inverse,
+    marginLeft: 1, // Slight offset to center the triangle visually
+  },
+  
+  modernSendButtonIconDisabled: {
+    color: theme.colors.text.tertiary,
+  },
+  
+  // Voice Status Indicator
+  voiceStatusContainer: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: theme.spacing[2],
+    marginTop: theme.spacing[1],
+    marginBottom: theme.spacing[1],
+  },
+  
+  voiceStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  
+  voiceStatusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: theme.colors.error[500],
+    marginRight: theme.spacing[2],
+  },
+  
+  voiceStatusText: {
+    fontSize: theme.typography.fontSizes.sm,
+    fontFamily: theme.typography.fontFamily,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.text.primary,
+  },
+  
+  voiceTranscriptPreview: {
+    fontSize: theme.typography.fontSizes.sm,
+    fontFamily: theme.typography.fontFamily,
+    fontWeight: theme.typography.fontWeights.normal,
+    color: theme.colors.text.secondary,
+    fontStyle: 'italic',
+    marginTop: theme.spacing[1],
+    textAlign: 'center',
+  },
+
+  // Modern Counter
+  modernCounterContainer: {
+    alignItems: 'center',
+    marginTop: theme.spacing[2],
+  },
+
 });
 
 export default ChatInterface;

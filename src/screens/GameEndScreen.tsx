@@ -1,11 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
-import Icon from 'react-native-vector-icons/Ionicons';
-import { theme, flex, text, spacing } from '../styles';
+import { flex, text, spacing } from '../styles';
+import { useTheme } from '../contexts/ThemeContext';
 import { GameEndScreenProps } from '../types/game';
 import { useAudioEffects } from '../hooks/useAudioEffects';
 import { useResponsive } from '../hooks/useResponsive';
 import { touchableStyles, accessibilityHelpers } from '../utils/touchUtils';
+import { TrophyIcon, AlertCircleIcon, QuestionMarkIcon, RefreshIcon } from '../components/icons';
+import { Button, Card } from '../components';
 
 const GameEndScreen: React.FC<GameEndScreenProps> = ({
   gameResult,
@@ -16,6 +18,7 @@ const GameEndScreen: React.FC<GameEndScreenProps> = ({
 }) => {
   const { playEffect } = useAudioEffects();
   const { deviceType, responsiveSpacing, responsiveFontSize, wp } = useResponsive();
+  const { theme } = useTheme();
 
   // Animation values
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -89,39 +92,47 @@ const GameEndScreen: React.FC<GameEndScreenProps> = ({
     switch (gameResult) {
       case 'won':
         return {
-          icon: 'trophy',
-          iconColor: theme.colors.success[600],
-          title: 'Congratulations!',
-          message: `You guessed it correctly in ${questionsUsed} questions!`,
+          IconComponent: TrophyIcon,
+          iconColor: theme.colors.warning[600],
+          title: 'Incredible!',
+          subtitle: 'You solved the mystery!',
+          message: `Solved in just ${questionsUsed} ${questionsUsed === 1 ? 'question' : 'questions'}`,
           backgroundColor: theme.colors.success[50],
           borderColor: theme.colors.success[200],
+          accentColor: theme.colors.success[600],
         };
       case 'lost':
         return {
-          icon: 'close-circle',
+          IconComponent: AlertCircleIcon,
           iconColor: theme.colors.error[600],
-          title: 'Game Over',
-          message: `You've used all 20 questions. Better luck next time!`,
+          title: 'So Close!',
+          subtitle: 'Out of questions',
+          message: `You used all 20 questions, but gave it a great try!`,
           backgroundColor: theme.colors.error[50],
           borderColor: theme.colors.error[200],
+          accentColor: theme.colors.error[600],
         };
       case 'gave_up':
         return {
-          icon: 'flag',
+          IconComponent: QuestionMarkIcon,
           iconColor: theme.colors.warning[600],
-          title: 'Game Ended',
-          message: `You gave up after ${questionsUsed} questions.`,
+          title: 'Mystery Revealed',
+          subtitle: 'You decided to stop',
+          message: `You asked ${questionsUsed} thoughtful ${questionsUsed === 1 ? 'question' : 'questions'}`,
           backgroundColor: theme.colors.warning[50],
           borderColor: theme.colors.warning[200],
+          accentColor: theme.colors.warning[600],
         };
       default:
         return {
-          icon: 'help-circle',
+          IconComponent: QuestionMarkIcon,
           iconColor: theme.colors.neutral[600],
-          title: 'Game Ended',
-          message: 'The game has ended.',
+          title: 'Game Complete',
+          subtitle: 'Thanks for playing',
+          message: 'The mystery has been revealed.',
           backgroundColor: theme.colors.neutral[50],
           borderColor: theme.colors.neutral[200],
+          accentColor: theme.colors.neutral[600],
         };
     }
   };
@@ -150,145 +161,282 @@ const GameEndScreen: React.FC<GameEndScreenProps> = ({
   const iconSize = deviceType.isPhone ? 40 : deviceType.isTablet ? 48 : 56;
   const iconContainerSize = deviceType.isPhone ? 80 : deviceType.isTablet ? 96 : 112;
 
+  const styles = createStyles(theme);
+
   return (
-    <View style={[styles.container, flex.center, { padding: containerPadding }]}>
-      <Animated.View
-        style={[
-          styles.resultCard,
-          {
-            opacity: fadeAnim,
-            transform: [
-              { scale: scaleAnim },
-              { translateY: slideAnim }
-            ],
-            padding: cardPadding,
-            maxWidth: deviceType.isPhone ? wp(95) : deviceType.isTablet ? wp(80) : 500,
-          },
-        ]}
-      >
-        <View style={[flex.center, spacing.mb6]}>
-          <Animated.View
-            style={[
-              styles.iconContainer,
-              {
-                backgroundColor: resultConfig.backgroundColor,
-                borderColor: resultConfig.borderColor,
-                transform: [{ scale: iconScaleAnim }],
-                width: iconContainerSize,
-                height: iconContainerSize,
-              },
-            ]}
-          >
-            <Icon
-              name={resultConfig.icon}
-              size={iconSize}
-              color={resultConfig.iconColor}
-            />
-          </Animated.View>
-        </View>
-
-        <Animated.View
-          style={{
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }],
-          }}
-        >
-          <Text style={[text.bold, text.center, spacing.mb3, { fontSize: titleFontSize }]}>
-            {resultConfig.title}
-          </Text>
-
-          <Text style={[text.base, text.secondary, text.center, spacing.mb6]}>
-            {resultConfig.message}
-          </Text>
-        </Animated.View>
-
+    <View style={styles.container}>
+      {/* Background with subtle gradient */}
+      <View style={[styles.backgroundGradient, { backgroundColor: resultConfig.backgroundColor }]} />
+      
+      <View style={[styles.contentContainer, { padding: containerPadding }]}>
         <Animated.View
           style={[
-            styles.secretItemContainer,
+            styles.resultCard,
             {
               opacity: fadeAnim,
-              transform: [{ translateY: slideAnim }],
+              transform: [
+                { scale: scaleAnim },
+                { translateY: slideAnim }
+              ],
+              padding: cardPadding,
+              maxWidth: deviceType.isPhone ? wp(95) : deviceType.isTablet ? wp(85) : 560,
             },
           ]}
         >
-          <Text style={[text.lg, text.medium, text.center, spacing.mb2]}>
-            The answer was:
-          </Text>
-          <Text style={[text.xl, text.bold, text.center, { color: theme.colors.primary[600] }]}>
-            {secretItem}
-          </Text>
-        </Animated.View>
+          {/* Hero Section */}
+          <View style={styles.heroSection}>
+            <Animated.View
+              style={[
+                styles.iconContainer,
+                {
+                  backgroundColor: resultConfig.backgroundColor,
+                  borderColor: resultConfig.accentColor,
+                  transform: [{ scale: iconScaleAnim }],
+                  width: iconContainerSize,
+                  height: iconContainerSize,
+                },
+              ]}
+            >
+              <resultConfig.IconComponent size={iconSize} color={resultConfig.iconColor} />
+            </Animated.View>
 
-        <Animated.View
-          style={{
-            transform: [{ scale: buttonScaleAnim }],
-          }}
-        >
-          <TouchableOpacity
-            style={[styles.playAgainButton, touchableStyles.largeButton.style]}
-            onPress={handlePlayAgainPress}
-            activeOpacity={touchableStyles.largeButton.activeOpacity}
-            {...accessibilityHelpers.button('Play again', 'Start a new game with a different item to guess')}
+            <Animated.View
+              style={[
+                styles.titleContainer,
+                {
+                  opacity: fadeAnim,
+                  transform: [{ translateY: slideAnim }],
+                }
+              ]}
+            >
+              <Text style={[styles.title, { fontSize: titleFontSize, color: resultConfig.accentColor }]}>
+                {resultConfig.title}
+              </Text>
+              <Text style={styles.subtitle}>
+                {resultConfig.subtitle}
+              </Text>
+              <Text style={styles.message}>
+                {resultConfig.message}
+              </Text>
+            </Animated.View>
+          </View>
+
+          {/* Results Summary */}
+          <Animated.View
+            style={[
+              styles.summaryContainer,
+              {
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }],
+              },
+            ]}
           >
-            <Icon
-              name="refresh"
-              size={24}
-              color="white"
-              style={spacing.mr2}
-            />
-            <Text style={[text.lg, text.medium, { color: 'white' }]}>
-              Play Again
+            <View style={styles.summaryGrid}>
+              <Card variant="elevated" size="md" style={styles.summaryCard}>
+                <Text style={styles.summaryNumber}>{questionsUsed}</Text>
+                <Text style={styles.summaryLabel}>
+                  Question{questionsUsed !== 1 ? 's' : ''} Used
+                </Text>
+              </Card>
+              <Card variant="elevated" size="md" style={styles.summaryCard}>
+                <Text style={styles.summaryNumber}>{20 - questionsUsed}</Text>
+                <Text style={styles.summaryLabel}>
+                  Question{(20 - questionsUsed) !== 1 ? 's' : ''} Left
+                </Text>
+              </Card>
+            </View>
+          </Animated.View>
+
+          {/* Secret Item Reveal */}
+          <Animated.View
+            style={[
+              styles.secretItemContainer,
+              {
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }],
+                borderColor: resultConfig.accentColor,
+              },
+            ]}
+          >
+            <Text style={styles.secretItemLabel}>
+              The mystery item was:
             </Text>
-          </TouchableOpacity>
+            <Text style={[styles.secretItemText, { color: resultConfig.accentColor }]}>
+              "{secretItem}"
+            </Text>
+          </Animated.View>
+
+          {/* Action Buttons */}
+          <Animated.View
+            style={[
+              styles.actionsContainer,
+              {
+                transform: [{ scale: buttonScaleAnim }],
+              }
+            ]}
+          >
+            <Button
+              title="Play Again"
+              onPress={handlePlayAgainPress}
+              variant="primary"
+              size="lg"
+              icon={<RefreshIcon size={20} color="white" />}
+              accessibilityLabel="Play again"
+              accessibilityHint="Start a new game with a different item to guess"
+              style={{ backgroundColor: resultConfig.accentColor }}
+            />
+          </Animated.View>
         </Animated.View>
-      </Animated.View>
+      </View>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background.secondary,
   },
+  
+  // Background gradient effect
+  backgroundGradient: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.3,
+  },
+  
+  contentContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  
+  // Result Card
   resultCard: {
     width: '100%',
-    borderRadius: theme.borderRadius.xl,
-    backgroundColor: theme.colors.background.primary,
-    ...theme.shadows.lg,
+    backgroundColor: theme.colors.background.elevated,
+    borderRadius: theme.borderRadius['3xl'],
     borderWidth: 1,
     borderColor: theme.colors.border.light,
+    ...theme.shadows.xl,
   },
+  
+  // Hero Section
+  heroSection: {
+    alignItems: 'center',
+    marginBottom: theme.spacing[8],
+  },
+  
   iconContainer: {
     borderRadius: theme.borderRadius.full,
     borderWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: theme.spacing[4],
-    ...theme.shadows.md,
-  },
-  secretItemContainer: {
-    backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius.lg,
-    padding: theme.spacing[6],
     marginBottom: theme.spacing[6],
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
-    ...theme.shadows.sm,
+    ...theme.shadows.lg,
   },
-  playAgainButton: {
-    backgroundColor: theme.colors.primary[600],
-    paddingHorizontal: theme.spacing[8],
-    paddingVertical: theme.spacing[4],
-    borderRadius: theme.borderRadius.lg,
-    flexDirection: 'row',
+  
+  emojiIcon: {
+    // Font size handled dynamically
+  },
+  
+  titleContainer: {
     alignItems: 'center',
-    justifyContent: 'center',
-    ...theme.shadows.md,
-    borderWidth: 1,
-    borderColor: theme.colors.primary[700],
-    minHeight: 56,
   },
+  
+  title: {
+    fontFamily: theme.typography.fontFamily,
+    fontWeight: theme.typography.fontWeights.bold,
+    textAlign: 'center',
+    marginBottom: theme.spacing[2],
+  },
+  
+  subtitle: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.lg,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.text.secondary,
+    textAlign: 'center',
+    marginBottom: theme.spacing[3],
+  },
+  
+  message: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.base,
+    fontWeight: theme.typography.fontWeights.normal,
+    color: theme.colors.text.tertiary,
+    textAlign: 'center',
+    lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.base,
+  },
+  
+  // Summary Section
+  summaryContainer: {
+    marginBottom: theme.spacing[8],
+  },
+  
+  summaryGrid: {
+    flexDirection: 'row',
+    gap: theme.spacing[4],
+  },
+  
+  summaryCard: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  
+  summaryNumber: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes['3xl'],
+    fontWeight: theme.typography.fontWeights.bold,
+    color: theme.colors.text.primary,
+    lineHeight: theme.typography.lineHeights.tight * theme.typography.fontSizes['3xl'],
+    marginBottom: theme.spacing[1],
+  },
+  
+  summaryLabel: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.text.tertiary,
+    textAlign: 'center',
+  },
+  
+  // Secret Item Section
+  secretItemContainer: {
+    backgroundColor: theme.colors.background.primary,
+    borderRadius: theme.borderRadius.xl,
+    borderWidth: 2,
+    padding: theme.spacing[6],
+    marginBottom: theme.spacing[8],
+    alignItems: 'center',
+    ...theme.shadows.md,
+  },
+  
+  secretItemLabel: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.base,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[3],
+    textAlign: 'center',
+  },
+  
+  secretItemText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes['2xl'],
+    fontWeight: theme.typography.fontWeights.bold,
+    textAlign: 'center',
+  },
+  
+  // Actions Section
+  actionsContainer: {
+    alignItems: 'center',
+  },
+  
+  // Button styles removed - now using Button component
 });
 
 export default GameEndScreen;

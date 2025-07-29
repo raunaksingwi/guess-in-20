@@ -10,17 +10,20 @@ import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { theme, text, spacing } from '../styles';
 import { useResponsive } from '../hooks/useResponsive';
 import { touchableStyles, accessibilityHelpers } from '../utils/touchUtils';
+import { MicIcon } from '../components/icons';
 
 interface VoiceInputProps {
   onTranscript: (transcript: string) => void;
   disabled?: boolean;
   placeholder?: string;
+  compact?: boolean;
 }
 
 const VoiceInput: React.FC<VoiceInputProps> = ({
   onTranscript,
   disabled = false,
   placeholder = "Hold to speak",
+  compact = false,
 }) => {
   const {
     state,
@@ -32,74 +35,131 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
 
   const pulseAnim = React.useRef(new Animated.Value(1)).current;
   const glowAnim = React.useRef(new Animated.Value(0)).current;
+  const waveAnim1 = React.useRef(new Animated.Value(0)).current;
+  const waveAnim2 = React.useRef(new Animated.Value(0)).current;
+  const waveAnim3 = React.useRef(new Animated.Value(0)).current;
+  const buttonScaleAnim = React.useRef(new Animated.Value(1)).current;
   const { deviceType, responsiveSpacing } = useResponsive();
 
   // Handle transcript changes
   useEffect(() => {
     if (state.transcript && !state.isListening && !isHolding) {
       // Only send transcript when recognition has stopped and we have a result
-      onTranscript(state.transcript);
-      resetTranscript();
+      const transcript = state.transcript.trim();
+      if (transcript) {
+        onTranscript(transcript);
+        resetTranscript();
+      }
     }
   }, [state.transcript, state.isListening, isHolding, onTranscript, resetTranscript]);
 
   // Enhanced animation for microphone button when listening
   useEffect(() => {
     if (state.isListening) {
+      // Button pulse animation
       const pulseAnimation = Animated.loop(
         Animated.sequence([
           Animated.timing(pulseAnim, {
-            toValue: 1.3,
-            duration: 800,
+            toValue: 1.1,
+            duration: 600,
             useNativeDriver: true,
           }),
           Animated.timing(pulseAnim, {
             toValue: 1,
-            duration: 800,
+            duration: 600,
             useNativeDriver: true,
           }),
         ])
       );
 
+      // Glow effect animation
       const glowAnimation = Animated.loop(
         Animated.sequence([
           Animated.timing(glowAnim, {
-            toValue: 1,
-            duration: 1200,
+            toValue: 0.8,
+            duration: 1000,
             useNativeDriver: true,
           }),
           Animated.timing(glowAnim, {
-            toValue: 0,
-            duration: 1200,
+            toValue: 0.3,
+            duration: 1000,
             useNativeDriver: true,
           }),
         ])
+      );
+
+      // Staggered wave animations
+      const waveAnimation1 = Animated.loop(
+        Animated.timing(waveAnim1, {
+          toValue: 1,
+          duration: 2000,
+          useNativeDriver: true,
+        })
+      );
+
+      const waveAnimation2 = Animated.loop(
+        Animated.timing(waveAnim2, {
+          toValue: 1,
+          duration: 2000,
+          useNativeDriver: true,
+        })
+      );
+
+      const waveAnimation3 = Animated.loop(
+        Animated.timing(waveAnim3, {
+          toValue: 1,
+          duration: 2000,
+          useNativeDriver: true,
+        })
       );
 
       pulseAnimation.start();
       glowAnimation.start();
+      
+      // Start waves with staggered delays
+      setTimeout(() => waveAnimation1.start(), 0);
+      setTimeout(() => waveAnimation2.start(), 300);
+      setTimeout(() => waveAnimation3.start(), 600);
 
       return () => {
         pulseAnimation.stop();
         glowAnimation.stop();
+        waveAnimation1.stop();
+        waveAnimation2.stop();
+        waveAnimation3.stop();
       };
     } else {
       pulseAnim.setValue(1);
       glowAnim.setValue(0);
+      waveAnim1.setValue(0);
+      waveAnim2.setValue(0);
+      waveAnim3.setValue(0);
     }
-  }, [state.isListening, pulseAnim, glowAnim]);
+  }, [state.isListening, pulseAnim, glowAnim, waveAnim1, waveAnim2, waveAnim3]);
 
   const handlePressIn = useCallback(() => {
     if (!disabled && state.isSupported) {
+      // Scale down button for press feedback
+      Animated.timing(buttonScaleAnim, {
+        toValue: 0.95,
+        duration: 100,
+        useNativeDriver: true,
+      }).start();
       startHoldToTalk();
     }
-  }, [disabled, state.isSupported, startHoldToTalk]);
+  }, [disabled, state.isSupported, startHoldToTalk, buttonScaleAnim]);
 
   const handlePressOut = useCallback(() => {
     if (!disabled && state.isSupported) {
+      // Scale back to normal
+      Animated.timing(buttonScaleAnim, {
+        toValue: 1,
+        duration: 150,
+        useNativeDriver: true,
+      }).start();
       stopHoldToTalk();
     }
-  }, [disabled, state.isSupported, stopHoldToTalk]);
+  }, [disabled, state.isSupported, stopHoldToTalk, buttonScaleAnim]);
 
   if (!state.isSupported) {
     return (
@@ -111,16 +171,92 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
     );
   }
 
-  // Responsive button size
-  const buttonSize = deviceType.isPhone ? 56 : deviceType.isTablet ? 64 : 72;
-  const iconSize = deviceType.isPhone ? 20 : deviceType.isTablet ? 24 : 28;
+  // Responsive button size - bigger for mobile touch targets
+  const buttonSize = compact 
+    ? (deviceType.isPhone ? 56 : deviceType.isTablet ? 60 : 64)
+    : (deviceType.isPhone ? 72 : deviceType.isTablet ? 80 : 88);
+  const iconSize = compact
+    ? (deviceType.isPhone ? 18 : deviceType.isTablet ? 20 : 22)
+    : (deviceType.isPhone ? 24 : deviceType.isTablet ? 28 : 32);
 
   return (
-    <View style={[styles.container, {
-      paddingVertical: responsiveSpacing({ xs: theme.spacing[2], sm: theme.spacing[3] })
-    }]}>
+    <View style={[
+      compact ? styles.compactContainer : styles.container, 
+      !compact && {
+        paddingVertical: responsiveSpacing({ xs: theme.spacing[4], sm: theme.spacing[6] })
+      }
+    ]}>
       {/* Voice Button */}
       <View style={styles.buttonContainer}>
+        {/* Animated sound waves */}
+        {state.isListening && (
+          <>
+            <Animated.View
+              style={[
+                styles.soundWave,
+                styles.soundWave1,
+                {
+                  width: buttonSize + 40,
+                  height: buttonSize + 40,
+                  borderRadius: (buttonSize + 40) / 2,
+                  opacity: waveAnim1.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [0.8, 0.3, 0],
+                  }),
+                  transform: [{
+                    scale: waveAnim1.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [1, 1.8],
+                    })
+                  }]
+                },
+              ]}
+            />
+            <Animated.View
+              style={[
+                styles.soundWave,
+                styles.soundWave2,
+                {
+                  width: buttonSize + 60,
+                  height: buttonSize + 60,
+                  borderRadius: (buttonSize + 60) / 2,
+                  opacity: waveAnim2.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [0.6, 0.2, 0],
+                  }),
+                  transform: [{
+                    scale: waveAnim2.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [1, 2],
+                    })
+                  }]
+                },
+              ]}
+            />
+            <Animated.View
+              style={[
+                styles.soundWave,
+                styles.soundWave3,
+                {
+                  width: buttonSize + 80,
+                  height: buttonSize + 80,
+                  borderRadius: (buttonSize + 80) / 2,
+                  opacity: waveAnim3.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [0.4, 0.1, 0],
+                  }),
+                  transform: [{
+                    scale: waveAnim3.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [1, 2.2],
+                    })
+                  }]
+                },
+              ]}
+            />
+          </>
+        )}
+
         {/* Glow effect background */}
         <Animated.View
           style={[
@@ -134,60 +270,84 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
           ]}
         />
 
-        <TouchableOpacity
+        <Animated.View
           style={[
-            styles.voiceButton,
-            {
-              width: buttonSize,
-              height: buttonSize,
-              borderRadius: buttonSize / 2,
-            },
-            state.isListening && styles.voiceButtonActive,
-            disabled && styles.voiceButtonDisabled,
+            { transform: [{ scale: buttonScaleAnim }] }
           ]}
-          onPressIn={handlePressIn}
-          onPressOut={handlePressOut}
-          disabled={disabled}
-          activeOpacity={touchableStyles.button.activeOpacity}
-          {...accessibilityHelpers.button(
-            state.isListening ? 'Recording voice input' : 'Hold to speak',
-            'Hold down to record your voice input, release to send'
-          )}
         >
-          <Animated.View
+          <TouchableOpacity
             style={[
-              styles.microphoneIcon,
-              { transform: [{ scale: pulseAnim }] },
+              styles.voiceButton,
+              {
+                width: buttonSize,
+                height: buttonSize,
+                borderRadius: buttonSize / 2,
+              },
+              state.isListening && styles.voiceButtonActive,
+              disabled && styles.voiceButtonDisabled,
             ]}
+            onPressIn={handlePressIn}
+            onPressOut={handlePressOut}
+            disabled={disabled}
+            activeOpacity={0.9}
+            {...accessibilityHelpers.button(
+              state.isListening ? 'Recording voice input' : 'Hold to speak',
+              'Hold down to record your voice input, release to send'
+            )}
           >
-            <Text style={[
-              styles.microphoneText,
-              { fontSize: iconSize },
-              state.isListening && styles.microphoneTextActive,
-              disabled && styles.microphoneTextDisabled,
-            ]}>
-              🎤
-            </Text>
-          </Animated.View>
-        </TouchableOpacity>
+            <Animated.View
+              style={[
+                styles.microphoneIcon,
+                { transform: [{ scale: pulseAnim }] },
+              ]}
+            >
+              <MicIcon 
+                size={iconSize} 
+                color={
+                  disabled 
+                    ? theme.colors.text.muted 
+                    : state.isListening 
+                      ? theme.colors.primary[700] 
+                      : theme.colors.text.secondary
+                }
+              />
+            </Animated.View>
+          </TouchableOpacity>
+        </Animated.View>
       </View>
 
       {/* Status Text */}
-      <View style={styles.statusContainer}>
+      <View style={compact ? styles.compactStatusContainer : styles.statusContainer}>
         {state.isListening ? (
-          <Text style={[text.sm, text.primary, styles.statusText]}>
-            Listening... Release to send
+          <Text style={[
+            compact ? text.lg : text.sm, 
+            text.primary, 
+            compact ? styles.compactStatusText : styles.statusText
+          ]}>
+            {compact ? 'Listening...' : 'Listening... Release to send'}
           </Text>
         ) : isHolding ? (
-          <Text style={[text.sm, text.secondary, styles.statusText]}>
+          <Text style={[
+            compact ? text.base : text.sm, 
+            text.secondary, 
+            compact ? styles.compactStatusText : styles.statusText
+          ]}>
             Starting...
           </Text>
         ) : state.error ? (
-          <Text style={[text.sm, styles.errorText]}>
-            {state.error}
+          <Text style={[
+            compact ? text.base : text.sm, 
+            styles.errorText,
+            compact && styles.compactStatusText
+          ]}>
+            {state.error?.message || 'Voice input error'}
           </Text>
         ) : (
-          <Text style={[text.sm, text.secondary, styles.statusText]}>
+          <Text style={[
+            compact ? text.base : text.sm, 
+            text.secondary, 
+            compact ? styles.compactStatusText : styles.statusText
+          ]}>
             {placeholder}
           </Text>
         )}
@@ -195,11 +355,19 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
 
       {/* Transcript Preview */}
       {state.transcript && (
-        <View style={styles.transcriptContainer}>
-          <Text style={[text.sm, text.secondary, styles.transcriptLabel]}>
+        <View style={compact ? styles.compactTranscriptContainer : styles.transcriptContainer}>
+          <Text style={[
+            compact ? text.sm : text.sm, 
+            text.secondary, 
+            styles.transcriptLabel
+          ]}>
             Recognized:
           </Text>
-          <Text style={[text.base, styles.transcriptText]}>
+          <Text style={[
+            compact ? text.lg : text.base, 
+            styles.transcriptText,
+            compact && { fontWeight: theme.typography.fontWeights.semibold }
+          ]}>
             "{state.transcript}"
           </Text>
           {state.confidence > 0 && (
@@ -218,6 +386,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: theme.spacing[2],
   },
+  
+  compactContainer: {
+    alignItems: 'center',
+    paddingVertical: theme.spacing[3],
+  },
 
   // Button Container
   buttonContainer: {
@@ -226,29 +399,46 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing[2],
   },
 
+  // Sound Waves
+  soundWave: {
+    position: 'absolute',
+    borderWidth: 2,
+    borderColor: theme.colors.accent[500],
+  },
+  soundWave1: {
+    borderColor: theme.colors.accent[500],
+  },
+  soundWave2: {
+    borderColor: theme.colors.accent[500],
+  },
+  soundWave3: {
+    borderColor: theme.colors.accent[300],
+  },
+
   // Glow Effect
   glowEffect: {
     position: 'absolute',
-    backgroundColor: theme.colors.primary[400],
-    opacity: 0.3,
+    backgroundColor: theme.colors.primary[500],
   },
 
   // Voice Button
   voiceButton: {
-    backgroundColor: theme.colors.primary[100],
-    borderWidth: 2,
-    borderColor: theme.colors.primary[300],
+    backgroundColor: theme.colors.background.elevated,
+    borderWidth: 3,
+    borderColor: theme.colors.primary[200],
     alignItems: 'center',
     justifyContent: 'center',
-    ...theme.shadows.md,
+    ...theme.shadows.lg,
   },
   voiceButtonActive: {
-    backgroundColor: theme.colors.primary[500],
-    borderColor: theme.colors.primary[600],
+    backgroundColor: theme.colors.primary[600],
+    borderColor: theme.colors.primary[700],
+    ...theme.shadows.xl,
   },
   voiceButtonDisabled: {
-    backgroundColor: theme.colors.neutral[200],
+    backgroundColor: theme.colors.neutral[100],
     borderColor: theme.colors.neutral[300],
+    opacity: 0.6,
   },
 
   // Microphone Icon
@@ -268,47 +458,103 @@ const styles = StyleSheet.create({
 
   // Status
   statusContainer: {
-    minHeight: 20,
+    minHeight: 28,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: theme.spacing[3],
   },
+  
+  compactStatusContainer: {
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: theme.spacing[4],
+  },
+  
   statusText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: theme.typography.fontWeights.medium,
+    textAlign: 'center',
+  },
+  
+  compactStatusText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.lg,
+    fontWeight: theme.typography.fontWeights.semibold,
     textAlign: 'center',
   },
   errorText: {
+    fontFamily: theme.typography.fontFamily,
     color: theme.colors.error[600],
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: theme.typography.fontWeights.medium,
     textAlign: 'center',
   },
 
   // Transcript
   transcriptContainer: {
-    marginTop: theme.spacing[3],
-    padding: theme.spacing[3],
-    backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius.md,
+    marginTop: theme.spacing[4],
+    padding: theme.spacing[4],
+    backgroundColor: theme.colors.background.primary,
+    borderRadius: theme.borderRadius.xl,
     borderWidth: 1,
-    borderColor: theme.colors.border.light,
+    borderColor: theme.colors.accent[200],
+    maxWidth: '100%',
+    ...theme.shadows.sm,
+  },
+  
+  compactTranscriptContainer: {
+    marginTop: theme.spacing[4],
+    padding: theme.spacing[4],
+    backgroundColor: theme.colors.primary[50],
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.primary[200],
     maxWidth: '100%',
   },
   transcriptLabel: {
-    marginBottom: theme.spacing[1],
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.xs,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.text.tertiary,
+    marginBottom: theme.spacing[2],
   },
   transcriptText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.base,
+    fontWeight: theme.typography.fontWeights.normal,
     color: theme.colors.text.primary,
     fontStyle: 'italic',
-    marginBottom: theme.spacing[1],
+    marginBottom: theme.spacing[2],
+    lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.base,
+    textAlign: 'center',
   },
   confidenceText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.xs,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.accent[600],
     textAlign: 'right',
   },
 
   // Unsupported
   unsupportedContainer: {
-    padding: theme.spacing[3],
+    padding: theme.spacing[6],
+    backgroundColor: theme.colors.warning[50],
+    borderRadius: theme.borderRadius.xl,
+    borderWidth: 1,
+    borderColor: theme.colors.warning[200],
     alignItems: 'center',
+    margin: theme.spacing[3],
   },
   unsupportedText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.warning[700],
     textAlign: 'center',
+    lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.sm,
   },
 });
 

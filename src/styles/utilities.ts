@@ -206,7 +206,7 @@ export const border = StyleSheet.create({
   // Border colors
   light: { borderColor: theme.colors.border.light },
   medium: { borderColor: theme.colors.border.medium },
-  dark: { borderColor: theme.colors.border.dark },
+  dark: { borderColor: theme.colors.border.strong },
   primary: { borderColor: theme.colors.primary[500] },
   success: { borderColor: theme.colors.success[500] },
   error: { borderColor: theme.colors.error[500] },

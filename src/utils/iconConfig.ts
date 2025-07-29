@@ -44,34 +44,19 @@ export const iconSizes = {
   '3xl': 48,
 };
 
-// Common icon mappings for the game
-export const gameIcons = {
-  play: { family: 'Ionicons', name: 'play-circle' },
-  pause: { family: 'Ionicons', name: 'pause-circle' },
-  stop: { family: 'Ionicons', name: 'stop-circle' },
-  microphone: { family: 'Ionicons', name: 'mic' },
-  microphoneOff: { family: 'Ionicons', name: 'mic-off' },
-  volume: { family: 'Ionicons', name: 'volume-high' },
-  volumeOff: { family: 'Ionicons', name: 'volume-mute' },
-  send: { family: 'Ionicons', name: 'send' },
-  refresh: { family: 'Ionicons', name: 'refresh' },
-  close: { family: 'Ionicons', name: 'close' },
-  checkmark: { family: 'Ionicons', name: 'checkmark-circle' },
-  warning: { family: 'Ionicons', name: 'warning' },
-  trophy: { family: 'Ionicons', name: 'trophy' },
-  sad: { family: 'Ionicons', name: 'sad' },
-  happy: { family: 'Ionicons', name: 'happy' },
-  question: { family: 'Ionicons', name: 'help-circle' },
-  lightbulb: { family: 'Ionicons', name: 'bulb' },
-  settings: { family: 'Ionicons', name: 'settings' },
-  home: { family: 'Ionicons', name: 'home' },
-  back: { family: 'Ionicons', name: 'arrow-back' },
-  forward: { family: 'Ionicons', name: 'arrow-forward' },
-};
+// Simple icon reference - just use these basic Ionicons names directly in components:
+// Basic icons that work reliably: 
+// - play, pause, stop
+// - mic, mic-off
+// - volume-high, volume-mute  
+// - settings, close, refresh
+// - help-circle, bulb, trophy
+// - chatbubble-ellipses, keypad
+// - time, star
+// - checkmark-circle, alert-circle, warning
 
 export default {
   iconFonts,
   loadIconFonts,
   iconSizes,
-  gameIcons,
 };

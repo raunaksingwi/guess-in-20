@@ -7,8 +7,9 @@ import {
   Animated,
 } from 'react-native';
 import { useTextToSpeech } from '../hooks/useTextToSpeech';
-import VoiceSettings from './VoiceSettings';
-import { theme, text, spacing } from '../styles';
+import { text, spacing } from '../styles';
+import { SpeakerIcon, SpeakerOffIcon } from '../components/icons';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface AudioManagerProps {
   children?: React.ReactNode;
@@ -21,14 +22,13 @@ const AudioManager: React.FC<AudioManagerProps> = ({
   autoSpeakText,
   onSpeakingStateChange,
 }) => {
-  const [showSettings, setShowSettings] = useState(false);
+  const { theme } = useTheme();
   const [pulseAnim] = useState(new Animated.Value(1));
   const [glowAnim] = useState(new Animated.Value(0));
 
   const {
     state,
     settings,
-    availableVoices,
     speak,
     stop,
     pause,
@@ -95,10 +95,6 @@ const AudioManager: React.FC<AudioManagerProps> = ({
     }
   }, [state.isSpeaking, pulseAnim, glowAnim]);
 
-  const handleTestVoice = () => {
-    const testText = "This is a test of the text-to-speech voice. How does it sound?";
-    speak(testText);
-  };
 
   const handleSpeakingControl = () => {
     if (state.isSpeaking) {
@@ -112,13 +108,7 @@ const AudioManager: React.FC<AudioManagerProps> = ({
     }
   };
 
-  const openSettings = () => {
-    setShowSettings(true);
-  };
-
-  const closeSettings = () => {
-    setShowSettings(false);
-  };
+  const styles = createStyles(theme);
 
   if (!state.isSupported) {
     return (
@@ -152,7 +142,7 @@ const AudioManager: React.FC<AudioManagerProps> = ({
                     transform: [{ scale: pulseAnim }],
                     backgroundColor: state.isSpeaking
                       ? theme.colors.success[500]
-                      : theme.colors.neutral[400]
+                      : theme.colors.neutral[500]
                   }
                 ]}
               />
@@ -209,50 +199,31 @@ const AudioManager: React.FC<AudioManagerProps> = ({
             onPress={() => updateSettings({ autoSpeak: !settings.autoSpeak })}
             activeOpacity={0.7}
           >
-            <Text style={[
-              styles.controlButtonText,
-              settings.autoSpeak && styles.controlButtonTextActive
-            ]}>
-              🔊
-            </Text>
+            {settings.autoSpeak ? (
+              <SpeakerIcon size={18} color={theme.colors.primary[600]} />
+            ) : (
+              <SpeakerOffIcon size={18} color={theme.colors.text.secondary} />
+            )}
           </TouchableOpacity>
 
-          {/* Settings Button */}
-          <TouchableOpacity
-            style={[styles.controlButton, styles.settingsButton]}
-            onPress={openSettings}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.controlButtonText}>⚙️</Text>
-          </TouchableOpacity>
         </View>
       </View>
 
       {/* Error Display */}
       {state.error && (
         <View style={styles.errorContainer}>
-          <Text style={[text.xs, styles.errorText]}>{state.error}</Text>
+          <Text style={[text.xs, styles.errorText]}>{state.error?.message || 'An error occurred'}</Text>
         </View>
       )}
 
       {/* Main Content */}
       {children}
 
-      {/* Voice Settings Modal */}
-      <VoiceSettings
-        visible={showSettings}
-        onClose={closeSettings}
-        settings={settings}
-        state={state}
-        availableVoices={availableVoices}
-        onUpdateSettings={updateSettings}
-        onTestVoice={handleTestVoice}
-      />
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -298,7 +269,7 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: theme.colors.success[300],
+    backgroundColor: theme.colors.success[200],
   },
   speakingIndicator: {
     width: 8,
@@ -344,7 +315,7 @@ const styles = StyleSheet.create({
   // Specific button styles
   speakingControlButton: {
     backgroundColor: theme.colors.primary[100],
-    borderColor: theme.colors.primary[300],
+    borderColor: theme.colors.primary[200],
   },
   stopButton: {
     backgroundColor: theme.colors.error[100],
@@ -356,11 +327,7 @@ const styles = StyleSheet.create({
   },
   autoSpeakButtonActive: {
     backgroundColor: theme.colors.success[100],
-    borderColor: theme.colors.success[300],
-  },
-  settingsButton: {
-    backgroundColor: theme.colors.neutral[100],
-    borderColor: theme.colors.border.medium,
+    borderColor: theme.colors.success[200],
   },
 
   // Error

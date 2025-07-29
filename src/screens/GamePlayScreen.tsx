@@ -1,10 +1,10 @@
 import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Animated } from 'react-native';
-import { theme } from '../styles';
 import { GamePlayScreenProps } from '../types/game';
 import ChatInterface from '../components/ChatInterface';
 import GameHeader from '../components/GameHeader';
 import { createEntranceAnimation } from '../utils/animations';
+import { useTheme } from '../contexts/ThemeContext';
 
 const GamePlayScreen: React.FC<GamePlayScreenProps> = ({
   questionsUsed,
@@ -14,6 +14,7 @@ const GamePlayScreen: React.FC<GamePlayScreenProps> = ({
   onSendMessage,
   onGiveUp,
 }) => {
+  const { theme } = useTheme();
   // Animation values for entrance
   const headerFade = useRef(new Animated.Value(0)).current;
   const headerScale = useRef(new Animated.Value(0.9)).current;
@@ -35,6 +36,8 @@ const GamePlayScreen: React.FC<GamePlayScreenProps> = ({
 
     entranceSequence.start();
   }, [headerFade, headerScale, headerSlide, chatFade, chatScale, chatSlide]);
+
+  const styles = createStyles(theme);
 
   return (
     <View style={styles.container}>
@@ -82,7 +85,7 @@ const GamePlayScreen: React.FC<GamePlayScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background.secondary,
