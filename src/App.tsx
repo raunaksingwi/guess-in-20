@@ -24,6 +24,9 @@ import { AppError, ErrorHandler } from './utils/errorHandling';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { SafeAreaProvider } from './contexts/SafeAreaContext';
 
+// Import PWA utilities
+import { setupPWAListeners, getDeviceInfo } from './utils/pwa';
+
 // Component to handle game logic with error boundary
 const GameLogicProvider: React.FC<{ children: (gameState: any) => React.ReactNode }> = ({ children }) => {
   const [hasError, setHasError] = useState(false);
@@ -276,6 +279,17 @@ const AppContent: React.FC = () => {
 
 // Main App wrapper with ThemeProvider and SafeAreaProvider
 const App: React.FC = () => {
+  useEffect(() => {
+    // Initialize PWA functionality
+    setupPWAListeners();
+    
+    // Log device info for debugging
+    const deviceInfo = getDeviceInfo();
+    console.log('Device info:', deviceInfo);
+    
+    // Note: Dynamic viewport height is handled by SafeAreaContext
+  }, []);
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>

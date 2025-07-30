@@ -1,5 +1,6 @@
 const path = require("path");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
+const CopyWebpackPlugin = require("copy-webpack-plugin");
 const webpack = require("webpack");
 
 const isDevelopment = process.env.NODE_ENV !== "production";
@@ -88,6 +89,32 @@ module.exports = {
             minifyCSS: true,
             minifyURLs: true,
           },
+    }),
+    new CopyWebpackPlugin({
+      patterns: [
+        {
+          from: "public",
+          to: ".",
+          globOptions: {
+            ignore: ["**/index.html"], // Exclude index.html as it's handled by HtmlWebpackPlugin
+          },
+          filter: (resourcePath) => {
+            // Only copy PWA-related files and assets
+            const fileName = path.basename(resourcePath);
+            const pwaFiles = [
+              'manifest.json',
+              'sw.js',
+              'browserconfig.xml',
+              'icon.svg',
+              'generate-icons.html'
+            ];
+            const iconFiles = fileName.match(/\.(png|ico|svg)$/);
+            const fontFiles = fileName.match(/\.(ttf|woff|woff2)$/);
+            
+            return pwaFiles.includes(fileName) || iconFiles || fontFiles;
+          },
+        },
+      ],
     }),
     new webpack.DefinePlugin({
       __DEV__: JSON.stringify(isDevelopment),
