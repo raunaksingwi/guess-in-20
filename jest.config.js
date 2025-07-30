@@ -8,6 +8,7 @@ module.exports = {
   testMatch: ["**/__tests__/**/*.(ts|tsx|js)", "**/*.(test|spec).(ts|tsx|js)"],
   moduleNameMapper: {
     "^react-native$": "react-native-web",
+    "^react-native-svg$": "react-native-svg/lib/commonjs/ReactNativeSVG.web.js",
   },
   setupFilesAfterEnv: ["<rootDir>/src/setupTests.ts"],
   collectCoverageFrom: [

@@ -5,13 +5,18 @@ import {
   TouchableOpacity,
   StyleSheet,
   Animated,
+  Dimensions,
 } from 'react-native';
 import { theme, text, spacing, flex } from '../styles';
 import { useAudioEffects } from '../hooks/useAudioEffects';
 import { useResponsive } from '../hooks/useResponsive';
 import { useTheme } from '../contexts/ThemeContext';
-import { SpeakerIcon, SpeakerOffIcon } from './icons';
+import { useSafeArea } from '../contexts/SafeAreaContext';
+import { SpeakerIcon, SpeakerOffIcon, ChevronRightIcon } from './icons';
+import TouchOptimizedButton from './TouchOptimizedButton';
 import { touchableStyles, accessibilityHelpers } from '../utils/touchUtils';
+import { MobileLayoutUtils, touchTargets } from '../utils/mobileLayout';
+import { mobileStyles, mobileTypography } from '../styles/mobileFirst';
 import {
   createProgressAnimation,
   createButtonPressAnimation,
@@ -25,6 +30,12 @@ interface GameHeaderProps {
   maxQuestions: number;
   onGiveUp: () => void;
   disabled?: boolean;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
+  // Mobile-first enhancements
+  autoCollapse?: boolean; // Auto-collapse on small screens
+  showProgressPercentage?: boolean; // Show/hide percentage
+  compactMode?: boolean; // Force compact mode
 }
 
 const GameHeader: React.FC<GameHeaderProps> = ({
@@ -32,24 +43,55 @@ const GameHeader: React.FC<GameHeaderProps> = ({
   maxQuestions,
   onGiveUp,
   disabled = false,
+  isCollapsed = false,
+  onToggleCollapse,
+  autoCollapse = true,
+  showProgressPercentage = true,
+  compactMode = false,
 }) => {
   const { playEffect } = useAudioEffects();
   const { deviceType, responsiveSpacing, wp } = useResponsive();
   const { theme: currentTheme } = useTheme();
   const { settings: audioSettings, toggleEnabled: toggleAudio } = useAudioEffects();
+  const { insets, isMobile, isKeyboardVisible } = useSafeArea();
 
   const progressPercentage = (questionsUsed / maxQuestions) * 100;
   const questionsRemaining = maxQuestions - questionsUsed;
+
+  // Enhanced mobile detection and screen size awareness
+  const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+  const isVerySmallScreen = screenWidth < 360; // iPhone SE and similar
+  const isLandscape = screenWidth > screenHeight;
+  const shouldAutoCollapse = autoCollapse && (isKeyboardVisible || isVerySmallScreen || isLandscape);
+  const effectiveIsCollapsed = compactMode || shouldAutoCollapse || isCollapsed;
 
   // Animation values
   const progressWidth = useRef(new Animated.Value(0)).current;
   const giveUpButtonScale = useRef(new Animated.Value(1)).current;
   const counterPulse = useRef(new Animated.Value(1)).current;
+  const collapseAnimation = useRef(new Animated.Value(isCollapsed ? 0 : 1)).current;
+  const chevronRotation = useRef(new Animated.Value(isCollapsed ? 0 : 1)).current;
 
   // Animate progress bar when questionsUsed changes
   useEffect(() => {
     createProgressAnimation(progressWidth, progressPercentage, AnimationPresets.timing.slow).start();
   }, [questionsUsed, progressPercentage, progressWidth]);
+
+  // Animate collapse/expand
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(collapseAnimation, {
+        toValue: isCollapsed ? 0 : 1,
+        duration: 300,
+        useNativeDriver: false,
+      }),
+      Animated.timing(chevronRotation, {
+        toValue: isCollapsed ? 0 : 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [isCollapsed, collapseAnimation, chevronRotation]);
 
   // Pulse animation for counter when questions are running low
   useEffect(() => {
@@ -86,97 +128,150 @@ const GameHeader: React.FC<GameHeaderProps> = ({
     toggleAudio();
   };
 
-  // Responsive styles
-  const headerPadding = responsiveSpacing({
-    xs: theme.spacing[3],
-    sm: theme.spacing[4],
-    md: theme.spacing[5],
-  });
+  const handleToggleCollapse = () => {
+    if (onToggleCollapse) {
+      playEffect('button_click');
+      onToggleCollapse();
+    }
+  };
 
-  const modalWidth = deviceType.isPhone ? wp(90) : deviceType.isTablet ? wp(70) : 400;
+  // Enhanced mobile-first responsive styles
+  const headerPadding = isMobile 
+    ? (isVerySmallScreen ? MobileLayoutUtils.getMobileSpacing('xs') : MobileLayoutUtils.getMobileSpacing('sm'))
+    : responsiveSpacing({
+        xs: theme.spacing[3],
+        sm: theme.spacing[4],
+        md: theme.spacing[5],
+      });
 
-  // Dynamic styles using current theme
-  const styles = createStyles(currentTheme);
+  // Dynamic header heights based on screen size and context
+  const getHeaderHeight = () => {
+    if (compactMode) return 40;
+    if (isVerySmallScreen) return 48;
+    if (isMobile) return 56;
+    return 64;
+  };
+
+  const getCollapsedHeight = () => {
+    if (compactMode) return 32;
+    if (isVerySmallScreen) return 36;
+    if (isMobile) return 44;
+    return 48;
+  };
+
+  const headerHeight = getHeaderHeight();
+  const collapsedHeight = getCollapsedHeight();
+
+  // Dynamic styles using current theme with enhanced mobile detection
+  const styles = createStyles(currentTheme, isMobile, isKeyboardVisible, isVerySmallScreen);
 
   return (
-    <View style={[styles.container, {
-      paddingHorizontal: headerPadding,
-      paddingVertical: responsiveSpacing({ xs: theme.spacing[4], sm: theme.spacing[5] })
-    }]}>
-        {/* Header Content */}
-        <View style={styles.headerContent}>
-          {/* Progress Details and Counter */}
-          <View style={styles.progressContainer}>
-            <View style={styles.progressDetails}>
-              <Animated.View style={[
-                styles.questionCounter,
-                { transform: [{ scale: counterPulse }] }
-              ]}>
-                <Text style={[
-                  styles.questionNumber,
-                  questionsRemaining <= 3 && { color: theme.colors.error[600] }
-                ]}>
-                  {questionsUsed}
-                </Text>
-                <Text style={styles.questionTotal}>/{maxQuestions}</Text>
-              </Animated.View>
-              <Text style={[
-                styles.progressLabel,
-                questionsRemaining <= 3 && { color: theme.colors.error[600] }
-              ]}>
-                {questionsRemaining === 0 ? 'No questions left' : 
-                 questionsRemaining === 1 ? '1 question left' : 
-                 `${questionsRemaining} questions left`}
-              </Text>
-              <View style={styles.progressBarContainer}>
-                <View style={styles.progressBarTrack}>
-                  <Animated.View
-                    style={[
-                      styles.progressBar,
-                      {
-                        width: progressWidth.interpolate({
-                          inputRange: [0, 100],
-                          outputRange: ['0%', '100%'],
-                          extrapolate: 'clamp',
-                        }),
-                        backgroundColor: progressPercentage >= 90
-                          ? theme.colors.error[500]
-                          : progressPercentage >= 70
-                          ? theme.colors.warning[500]
-                          : progressPercentage >= 40
-                          ? theme.colors.primary[500]
-                          : theme.colors.accent[500],
-                      }
-                    ]}
-                  />
-                </View>
-                <Text style={styles.progressPercentage}>
-                  {Math.round(progressPercentage)}%
-                </Text>
-              </View>
+    <View style={[
+      styles.container,
+      {
+        paddingTop: insets.top,
+        paddingHorizontal: headerPadding,
+        height: effectiveIsCollapsed ? collapsedHeight + insets.top : headerHeight + insets.top,
+      }
+    ]}>
+      {/* Always visible compact header row */}
+      <View style={styles.compactHeader}>
+        {/* Left side - Question counter and progress */}
+        <View style={styles.compactLeft}>
+          <Animated.View style={[
+            styles.compactCounter,
+            { transform: [{ scale: counterPulse }] }
+          ]}>
+            <Text style={[
+              styles.compactCounterText,
+              questionsRemaining <= 3 && { color: currentTheme.colors.error[600] }
+            ]}>
+              {isVerySmallScreen ? `${questionsUsed}/${maxQuestions}` : `${questionsUsed} / ${maxQuestions}`}
+            </Text>
+          </Animated.View>
+          
+          {/* Compact progress bar - enhanced for mobile */}
+          <View style={styles.compactProgressContainer}>
+            <View style={styles.compactProgressTrack}>
+              <Animated.View
+                style={[
+                  styles.compactProgressBar,
+                  {
+                    width: progressWidth.interpolate({
+                      inputRange: [0, 100],
+                      outputRange: ['0%', '100%'],
+                      extrapolate: 'clamp',
+                    }),
+                    backgroundColor: progressPercentage >= 90
+                      ? currentTheme.colors.error[500]
+                      : progressPercentage >= 70
+                      ? currentTheme.colors.warning[500]
+                      : progressPercentage >= 40
+                      ? currentTheme.colors.primary[500]
+                      : currentTheme.colors.accent[500],
+                  }
+                ]}
+              />
             </View>
+            {/* Show percentage only if not collapsed and enabled */}
+            {!effectiveIsCollapsed && showProgressPercentage && !isVerySmallScreen && (
+              <Text style={styles.compactProgressText}>
+                {Math.round(progressPercentage)}%
+              </Text>
+            )}
           </View>
+        </View>
 
-          {/* Action Buttons */}
-          <View style={styles.actionContainer}>
-            {/* Audio Toggle Button */}
-            <TouchableOpacity
-              style={styles.audioToggleButton}
-              onPress={handleAudioToggle}
-              activeOpacity={0.7}
-              {...accessibilityHelpers.button(
-                'Toggle audio',
-                `Turn ${audioSettings.enabled ? 'off' : 'on'} audio effects`
-              )}
-            >
-              {audioSettings.enabled ? (
-                <SpeakerIcon size={20} color={currentTheme.colors.text.secondary} />
-              ) : (
-                <SpeakerOffIcon size={20} color={currentTheme.colors.text.secondary} />
-              )}
-            </TouchableOpacity>
+        {/* Right side - Action buttons with enhanced mobile optimization */}
+        <View style={styles.compactRight}>
+          {/* Audio Toggle Button - Enhanced for mobile */}
+          <TouchableOpacity
+            style={[
+              styles.compactAudioButton,
+              isVerySmallScreen && styles.compactAudioButtonSmall
+            ]}
+            onPress={handleAudioToggle}
+            activeOpacity={0.7}
+            {...accessibilityHelpers.button(
+              'Toggle audio',
+              `Turn ${audioSettings.enabled ? 'off' : 'on'} audio effects`
+            )}
+          >
+            {audioSettings.enabled ? (
+              <SpeakerIcon 
+                size={isVerySmallScreen ? 16 : isMobile ? 18 : 20} 
+                color={currentTheme.colors.text.secondary} 
+              />
+            ) : (
+              <SpeakerOffIcon 
+                size={isVerySmallScreen ? 16 : isMobile ? 18 : 20} 
+                color={currentTheme.colors.text.secondary} 
+              />
+            )}
+          </TouchableOpacity>
 
-            {/* Give Up Button */}
+          {/* Give Up Button - Enhanced mobile optimization */}
+          {isMobile ? (
+            <TouchOptimizedButton
+              title={isVerySmallScreen ? "Quit" : "Give Up"}
+              onPress={handleGiveUpPress}
+              variant="danger"
+              size={isVerySmallScreen ? "sm" : "md"}
+              disabled={disabled}
+              style={isVerySmallScreen 
+                ? { ...styles.mobileGiveUpButton, ...styles.mobileGiveUpButtonSmall }
+                : styles.mobileGiveUpButton
+              }
+              textStyle={isVerySmallScreen 
+                ? { ...styles.mobileGiveUpButtonText, ...styles.mobileGiveUpButtonTextSmall }
+                : styles.mobileGiveUpButtonText
+              }
+              accessibilityLabel="Give up"
+              accessibilityHint="End the current game and reveal the answer"
+              touchFeedback="medium"
+              debounceMs={300}
+            />
+          ) : (
             <Animated.View style={{ transform: [{ scale: giveUpButtonScale }] }}>
               <TouchableOpacity
                 style={[
@@ -199,150 +294,298 @@ const GameHeader: React.FC<GameHeaderProps> = ({
                 </Text>
               </TouchableOpacity>
             </Animated.View>
-          </View>
+          )}
+
+          {/* Collapse toggle button - Enhanced for mobile with auto-collapse awareness */}
+          {isMobile && onToggleCollapse && !shouldAutoCollapse && (
+            <TouchableOpacity
+              style={[
+                styles.collapseButton,
+                isVerySmallScreen && styles.collapseButtonSmall
+              ]}
+              onPress={handleToggleCollapse}
+              activeOpacity={0.7}
+              {...accessibilityHelpers.button(
+                effectiveIsCollapsed ? 'Expand header' : 'Collapse header',
+                effectiveIsCollapsed ? 'Show detailed progress information' : 'Hide detailed progress information'
+              )}
+            >
+              <Animated.View
+                style={{
+                  transform: [{
+                    rotate: chevronRotation.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: ['90deg', '270deg'],
+                    })
+                  }]
+                }}
+              >
+                <ChevronRightIcon 
+                  size={isVerySmallScreen ? 14 : 16} 
+                  color={currentTheme.colors.text.secondary} 
+                />
+              </Animated.View>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
+
+      {/* Expandable detailed section - Enhanced with better mobile handling */}
+      {!effectiveIsCollapsed && (
+        <Animated.View
+          style={[
+            styles.expandedContent,
+            {
+              opacity: collapseAnimation,
+              height: collapseAnimation.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, isVerySmallScreen ? 32 : isMobile ? 40 : 48],
+              }),
+            }
+          ]}
+        >
+          <View style={styles.expandedRow}>
+            <Text style={[
+              styles.progressLabel,
+              questionsRemaining <= 3 && { color: currentTheme.colors.error[600] },
+              isVerySmallScreen && styles.progressLabelSmall
+            ]}>
+              {questionsRemaining === 0 ? 'No questions left' : 
+               questionsRemaining === 1 ? '1 question left' : 
+               `${questionsRemaining} questions left`}
+            </Text>
+            
+            {/* Additional mobile-friendly progress info */}
+            {!isVerySmallScreen && showProgressPercentage && (
+              <Text style={[
+                styles.progressPercentage,
+                questionsRemaining <= 3 && { color: currentTheme.colors.error[600] }
+              ]}>
+                {Math.round(progressPercentage)}% used
+              </Text>
+            )}
+          </View>
+        </Animated.View>
+      )}
+    </View>
   );
 };
 
-const createStyles = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any, isMobile: boolean, isKeyboardVisible: boolean, isVerySmallScreen?: boolean) => StyleSheet.create({
   container: {
     backgroundColor: theme.colors.background.elevated,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border.light,
-    position: 'relative', // Ensure modal can position relative to viewport
-    overflow: 'visible', // Don't clip the modal
+    position: 'relative',
+    overflow: 'visible',
     ...theme.shadows.sm,
+    // Reduce shadow on mobile for performance
+    ...(isMobile && { ...theme.shadows.xs }),
   },
 
-  headerContent: {
+  // Compact header row (always visible) - Enhanced for mobile-first
+  compactHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    height: isVerySmallScreen ? 36 : isMobile ? 44 : 48,
+    paddingVertical: isVerySmallScreen 
+      ? MobileLayoutUtils.getMobileSpacing('xs') / 2 
+      : MobileLayoutUtils.getMobileSpacing('xs'),
   },
 
-  // Progress Container
-  progressContainer: {
+  compactLeft: {
     flex: 1,
-  },
-
-
-  // Question Counter
-  questionCounter: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    marginBottom: theme.spacing[2],
-  },
-  
-  questionNumber: {
-    fontFamily: theme.typography.fontFamily,
-    fontSize: theme.typography.fontSizes.lg,
-    fontWeight: theme.typography.fontWeights.bold,
-    color: theme.colors.text.primary,
-    lineHeight: theme.typography.lineHeights.tight * theme.typography.fontSizes.lg,
-  },
-  
-  questionTotal: {
-    fontFamily: theme.typography.fontFamily,
-    fontSize: theme.typography.fontSizes.xs,
-    fontWeight: theme.typography.fontWeights.medium,
-    color: theme.colors.text.tertiary,
-    marginTop: -2,
-  },
-
-  // Progress Details
-  progressDetails: {
-    flex: 1,
-  },
-  
-  progressLabel: {
-    fontFamily: theme.typography.fontFamily,
-    fontSize: theme.typography.fontSizes.sm,
-    fontWeight: theme.typography.fontWeights.medium,
-    color: theme.colors.text.secondary,
-    marginBottom: theme.spacing[2],
-  },
-  
-  progressBarContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing[3],
+    gap: isVerySmallScreen 
+      ? MobileLayoutUtils.getMobileSpacing('xs') 
+      : isMobile ? MobileLayoutUtils.getMobileSpacing('sm') : theme.spacing[3],
   },
-  
-  progressBarTrack: {
+
+  compactRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: isVerySmallScreen 
+      ? MobileLayoutUtils.getMobileSpacing('xs') / 2
+      : isMobile ? MobileLayoutUtils.getMobileSpacing('xs') : theme.spacing[3],
+  },
+
+  // Compact counter - Enhanced for mobile-first
+  compactCounter: {
+    minWidth: isVerySmallScreen ? 32 : isMobile ? 40 : 48,
+  },
+
+  compactCounterText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: isVerySmallScreen 
+      ? MobileLayoutUtils.getMobileFontSize('sm')
+      : isMobile ? MobileLayoutUtils.getMobileFontSize('base') : theme.typography.fontSizes.lg,
+    fontWeight: theme.typography.fontWeights.bold,
+    color: theme.colors.text.primary,
+    textAlign: 'left',
+  },
+
+  // Compact progress bar - Enhanced for mobile-first
+  compactProgressContainer: {
     flex: 1,
-    height: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: isVerySmallScreen 
+      ? MobileLayoutUtils.getMobileSpacing('xs') / 2
+      : isMobile ? MobileLayoutUtils.getMobileSpacing('xs') : theme.spacing[2],
+    maxWidth: isVerySmallScreen ? 80 : isMobile ? 120 : 160,
+  },
+
+  compactProgressTrack: {
+    flex: 1,
+    height: isVerySmallScreen ? 3 : isMobile ? 4 : 6,
     backgroundColor: theme.colors.neutral[200],
     borderRadius: theme.borderRadius.full,
     overflow: 'hidden',
+    // Enhanced visual feedback for mobile
+    ...(isMobile && {
+      borderWidth: 0.5,
+      borderColor: theme.colors.neutral[300],
+    }),
   },
-  
-  progressBar: {
+
+  compactProgressBar: {
     height: '100%',
     borderRadius: theme.borderRadius.full,
-    // Background color handled by animation
   },
-  
-  progressPercentage: {
+
+  compactProgressText: {
     fontFamily: theme.typography.fontFamily,
-    fontSize: theme.typography.fontSizes.xs,
+    fontSize: isVerySmallScreen 
+      ? MobileLayoutUtils.getMobileFontSize('xs') - 1
+      : isMobile ? MobileLayoutUtils.getMobileFontSize('xs') : theme.typography.fontSizes.xs,
     fontWeight: theme.typography.fontWeights.medium,
     color: theme.colors.text.tertiary,
-    minWidth: 32,
+    minWidth: isVerySmallScreen ? 20 : isMobile ? 24 : 32,
     textAlign: 'right',
   },
 
-  // Action Container
-  actionContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing[3],
-    marginLeft: theme.spacing[4],
-  },
-
-  // Audio Toggle Button - bigger for mobile
-  audioToggleButton: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.borderRadius.xl,
+  // Compact audio button - Enhanced for mobile-first
+  compactAudioButton: {
+    width: touchTargets.minimum,
+    height: touchTargets.minimum,
+    borderRadius: theme.borderRadius.lg,
     backgroundColor: theme.colors.background.elevated,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     alignItems: 'center',
     justifyContent: 'center',
-    ...theme.shadows.md,
+    ...(isMobile ? theme.shadows.xs : theme.shadows.sm),
   },
 
-  
+  compactAudioButtonSmall: {
+    width: touchTargets.minimum - 8,
+    height: touchTargets.minimum - 8,
+    borderRadius: theme.borderRadius.md,
+  },
+
+  // Mobile give up button styles - Enhanced for mobile-first
+  mobileGiveUpButton: {
+    minHeight: touchTargets.minimum,
+    paddingHorizontal: MobileLayoutUtils.getMobileSpacing('sm'),
+  },
+
+  mobileGiveUpButtonSmall: {
+    minHeight: touchTargets.minimum - 8,
+    paddingHorizontal: MobileLayoutUtils.getMobileSpacing('xs'),
+  },
+
+  mobileGiveUpButtonText: {
+    fontSize: MobileLayoutUtils.getMobileFontSize('sm'),
+  },
+
+  mobileGiveUpButtonTextSmall: {
+    fontSize: MobileLayoutUtils.getMobileFontSize('xs'),
+  },
+
+  // Desktop give up button (fallback)
   giveUpButton: {
     backgroundColor: theme.colors.error[500],
-    paddingHorizontal: theme.spacing[6],
-    paddingVertical: theme.spacing[4],
-    borderRadius: theme.borderRadius.xl,
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[2],
+    borderRadius: theme.borderRadius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 96,
-    minHeight: 44,
-    borderWidth: 0,
-    ...theme.shadows.md,
+    minWidth: 80,
+    minHeight: touchTargets.minimum,
+    ...theme.shadows.sm,
   },
-  
+
   giveUpButtonDisabled: {
     backgroundColor: theme.colors.neutral[300],
     opacity: 0.6,
   },
-  
+
   giveUpButtonText: {
     fontFamily: theme.typography.fontFamily,
     fontSize: theme.typography.fontSizes.sm,
     fontWeight: theme.typography.fontWeights.semibold,
     color: theme.colors.text.inverse,
   },
-  
+
   giveUpButtonTextDisabled: {
     color: theme.colors.text.tertiary,
   },
 
+  // Collapse button - Enhanced for mobile-first
+  collapseButton: {
+    width: touchTargets.minimum,
+    height: touchTargets.minimum,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  collapseButtonSmall: {
+    width: touchTargets.minimum - 8,
+    height: touchTargets.minimum - 8,
+    borderRadius: theme.borderRadius.md,
+  },
+
+  // Expandable content - Enhanced for mobile-first
+  expandedContent: {
+    overflow: 'hidden',
+    justifyContent: 'center',
+    paddingHorizontal: isVerySmallScreen 
+      ? MobileLayoutUtils.getMobileSpacing('xs') / 2
+      : isMobile ? MobileLayoutUtils.getMobileSpacing('xs') : theme.spacing[2],
+  },
+
+  expandedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  progressLabel: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: isVerySmallScreen 
+      ? MobileLayoutUtils.getMobileFontSize('xs')
+      : isMobile ? MobileLayoutUtils.getMobileFontSize('sm') : theme.typography.fontSizes.sm,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.text.secondary,
+    textAlign: 'left',
+    flex: 1,
+  },
+
+  progressLabelSmall: {
+    fontSize: MobileLayoutUtils.getMobileFontSize('xs') - 1,
+  },
+
+  progressPercentage: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: MobileLayoutUtils.getMobileFontSize('xs'),
+    fontWeight: theme.typography.fontWeights.normal,
+    color: theme.colors.text.tertiary,
+    textAlign: 'right',
+  },
 });
 
 export default GameHeader;
