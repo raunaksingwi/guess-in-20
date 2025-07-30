@@ -22,6 +22,7 @@ import { AppError, ErrorHandler } from './utils/errorHandling';
 
 // Import theme context
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
+import { SafeAreaProvider } from './contexts/SafeAreaContext';
 
 // Component to handle game logic with error boundary
 const GameLogicProvider: React.FC<{ children: (gameState: any) => React.ReactNode }> = ({ children }) => {
@@ -273,12 +274,14 @@ const AppContent: React.FC = () => {
   );
 };
 
-// Main App wrapper with ThemeProvider
+// Main App wrapper with ThemeProvider and SafeAreaProvider
 const App: React.FC = () => {
   return (
-    <ThemeProvider>
-      <AppContent />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 };
 
