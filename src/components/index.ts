@@ -10,6 +10,8 @@ export { default as MessageSkeleton } from './MessageSkeleton';
 export { default as ErrorBoundary } from './ErrorBoundary';
 export { default as ErrorMessage } from './ErrorMessage';
 export { default as ThemeTransition } from './ThemeTransition';
+export { default as MobileContainer } from './MobileContainer';
+export { default as KeyboardAwareContainer, KeyboardAwareInput } from './KeyboardAwareContainer';
 
 // Icon exports
 export * from './icons';
@@ -17,3 +19,5 @@ export * from './icons';
 // Type exports
 export type { ButtonVariant, ButtonSize } from './Button';
 export type { CardVariant, CardSize } from './Card';
+export type { MobileContainerProps } from './MobileContainer';
+export type { KeyboardAwareContainerProps, KeyboardAwareInputProps } from './KeyboardAwareContainer';

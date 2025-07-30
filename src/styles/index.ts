@@ -29,6 +29,14 @@ export {
 
 export { default as iconConfig, loadIconFonts, iconSizes } from '../utils/iconConfig';
 
+export {
+  default as mobileFirstStyles,
+  mobileFirst,
+  mobileStyles,
+  mobileTypography,
+  createMobileResponsiveStyle
+} from './mobileFirst';
+
 // Initialize icon fonts for web
 import { loadIconFonts } from '../utils/iconConfig';
 loadIconFonts();
