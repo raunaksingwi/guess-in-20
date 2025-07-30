@@ -151,40 +151,260 @@ export const platformTouch = {
   },
 };
 
-// Debounce utility for preventing multiple rapid taps
+// Enhanced debounce utility for preventing multiple rapid taps
 export const debounce = <T extends (...args: any[]) => any>(
   func: T,
-  wait: number
+  wait: number,
+  immediate: boolean = false
 ): ((...args: Parameters<T>) => void) => {
   let timeout: NodeJS.Timeout | null = null;
 
   return (...args: Parameters<T>) => {
+    const callNow = immediate && !timeout;
+    
     if (timeout) {
       clearTimeout(timeout);
     }
 
     timeout = setTimeout(() => {
-      func(...args);
+      timeout = null;
+      if (!immediate) func(...args);
     }, wait);
+    
+    if (callNow) func(...args);
   };
 };
 
-// Throttle utility for limiting touch event frequency
+// Enhanced throttle utility for limiting touch event frequency
 export const throttle = <T extends (...args: any[]) => any>(
   func: T,
-  limit: number
+  limit: number,
+  options: { leading?: boolean; trailing?: boolean } = {}
 ): ((...args: Parameters<T>) => void) => {
   let inThrottle: boolean = false;
+  let lastFunc: NodeJS.Timeout | null = null;
+  let lastRan: number = 0;
+  const { leading = true, trailing = true } = options;
 
   return (...args: Parameters<T>) => {
+    const now = Date.now();
+    
+    if (!lastRan && !leading) {
+      lastRan = now;
+    }
+    
     if (!inThrottle) {
-      func(...args);
+      if (leading) {
+        func(...args);
+      }
+      lastRan = now;
       inThrottle = true;
+      
       setTimeout(() => {
         inThrottle = false;
       }, limit);
+    } else if (trailing) {
+      if (lastFunc) {
+        clearTimeout(lastFunc);
+      }
+      
+      lastFunc = setTimeout(() => {
+        if (now - lastRan >= limit) {
+          func(...args);
+          lastRan = now;
+        }
+      }, limit - (now - lastRan));
     }
   };
+};
+
+// Mobile-specific touch event handlers
+export const mobileTouch = {
+  // Prevent default touch behaviors
+  preventDefaults: (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  },
+
+  // Handle touch start with proper feedback
+  handleTouchStart: (callback: () => void, options: { haptic?: boolean; debounce?: number } = {}) => {
+    const { haptic = false, debounce: debounceMs = 0 } = options;
+    
+    const handler = () => {
+      if (haptic && 'vibrate' in navigator) {
+        navigator.vibrate(10);
+      }
+      callback();
+    };
+    
+    return debounceMs > 0 ? debounce(handler, debounceMs) : handler;
+  },
+
+  // Handle long press with customizable delay
+  handleLongPress: (
+    callback: () => void, 
+    delay: number = 500,
+    options: { haptic?: boolean; preventDefault?: boolean } = {}
+  ) => {
+    const { haptic = true, preventDefault = true } = options;
+    let timer: NodeJS.Timeout | null = null;
+    let isLongPress = false;
+
+    const start = (event?: Event) => {
+      if (preventDefault && event) {
+        event.preventDefault();
+      }
+      
+      timer = setTimeout(() => {
+        isLongPress = true;
+        if (haptic && 'vibrate' in navigator) {
+          navigator.vibrate(50);
+        }
+        callback();
+      }, delay);
+    };
+
+    const cancel = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      isLongPress = false;
+    };
+
+    const isActive = () => isLongPress;
+
+    return { start, cancel, isActive };
+  },
+
+  // Double tap detection
+  handleDoubleTap: (
+    callback: () => void,
+    delay: number = 300,
+    options: { singleTapCallback?: () => void; haptic?: boolean } = {}
+  ) => {
+    const { singleTapCallback, haptic = false } = options;
+    let lastTap = 0;
+    let timer: NodeJS.Timeout | null = null;
+
+    return (event?: Event) => {
+      const now = Date.now();
+      const timeDiff = now - lastTap;
+
+      if (timeDiff < delay && timeDiff > 0) {
+        // Double tap detected
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        
+        if (haptic && 'vibrate' in navigator) {
+          navigator.vibrate([10, 50, 10]);
+        }
+        
+        callback();
+        lastTap = 0;
+      } else {
+        // Potential single tap
+        lastTap = now;
+        
+        if (singleTapCallback) {
+          timer = setTimeout(() => {
+            singleTapCallback();
+            timer = null;
+          }, delay);
+        }
+      }
+    };
+  },
+};
+
+// Touch feedback intensity management
+export const touchFeedback = {
+  // Haptic feedback patterns
+  patterns: {
+    light: 10,
+    medium: 25,
+    heavy: 50,
+    success: [10, 100, 10],
+    error: [50, 100, 50, 100, 50],
+    warning: [25, 50, 25],
+  },
+
+  // Trigger haptic feedback if available
+  trigger: (pattern: keyof typeof touchFeedback.patterns | number | number[]) => {
+    if (!('vibrate' in navigator)) return;
+
+    const vibrationPattern = typeof pattern === 'string' 
+      ? touchFeedback.patterns[pattern] 
+      : pattern;
+
+    navigator.vibrate(vibrationPattern);
+  },
+
+  // Check if haptic feedback is supported
+  isSupported: () => 'vibrate' in navigator,
+};
+
+// Touch gesture recognition
+export const gestureRecognition = {
+  // Swipe detection
+  detectSwipe: (
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number,
+    minDistance: number = 50,
+    maxTime: number = 300,
+    startTime: number = Date.now()
+  ) => {
+    const deltaX = endX - startX;
+    const deltaY = endY - startY;
+    const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+    const time = Date.now() - startTime;
+
+    if (distance < minDistance || time > maxTime) {
+      return null;
+    }
+
+    const angle = Math.atan2(deltaY, deltaX) * 180 / Math.PI;
+    
+    if (angle >= -45 && angle <= 45) return 'right';
+    if (angle >= 45 && angle <= 135) return 'down';
+    if (angle >= 135 || angle <= -135) return 'left';
+    if (angle >= -135 && angle <= -45) return 'up';
+    
+    return null;
+  },
+
+  // Pinch detection (for zoom gestures)
+  detectPinch: (
+    touch1Start: { x: number; y: number },
+    touch2Start: { x: number; y: number },
+    touch1End: { x: number; y: number },
+    touch2End: { x: number; y: number }
+  ) => {
+    const startDistance = gestureUtils.distance(
+      touch1Start.x, touch1Start.y,
+      touch2Start.x, touch2Start.y
+    );
+    
+    const endDistance = gestureUtils.distance(
+      touch1End.x, touch1End.y,
+      touch2End.x, touch2End.y
+    );
+
+    const scale = endDistance / startDistance;
+    const isPinchIn = scale < 1;
+    const isPinchOut = scale > 1;
+
+    return {
+      scale,
+      isPinchIn,
+      isPinchOut,
+      distance: Math.abs(endDistance - startDistance),
+    };
+  },
 };
 
 export default {
