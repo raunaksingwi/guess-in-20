@@ -63,12 +63,12 @@ export const AnimationPresets = {
   },
 };
 
-// Animation factory functions - with performance monitoring
+// Apple-style animation factory functions
 export const createFadeAnimation = (
   animatedValue: Animated.Value,
   toValue: number,
-  duration: number = AnimationPresets.timing.normal,
-  easing: any = AnimationPresets.easing.easeOut
+  duration: number = 350, // Apple-style timing
+  easing: any = Easing.out(Easing.cubic)
 ) => {
   // Start performance monitoring for animations
   PerformanceMonitor.startMonitoring();
@@ -134,20 +134,21 @@ export const createExitAnimation = (
   ]);
 };
 
-// Button press animation - optimized for mobile performance
+// Apple-style button press animation
 export const createButtonPressAnimation = (scaleValue: Animated.Value) => {
   PerformanceMonitor.startMonitoring();
   
   return Animated.sequence([
     Animated.timing(scaleValue, {
-      toValue: 0.96,    // Less aggressive scale for better performance
-      duration: 80,     // Faster response
+      toValue: 0.95,    // Apple-style scale
+      duration: 100,    // Snappy response
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }),
-    Animated.timing(scaleValue, {
+    Animated.spring(scaleValue, {
       toValue: 1,
-      duration: 120,    // Slightly longer return for better feel
-      easing: AnimationPresets.easing.spring,
+      tension: 400,     // Apple-style spring
+      friction: 22,
       useNativeDriver: true,
     }),
   ]);
@@ -241,6 +242,24 @@ export const createLoadingDotsAnimation = (
     animateDot(dot1, 0),
     animateDot(dot2, 200),
     animateDot(dot3, 400),
+  ]);
+};
+
+// Apple Messages-style bubble entrance animation
+export const createBubbleEntranceAnimation = (
+  fadeValue: Animated.Value,
+  scaleValue: Animated.Value,
+  slideValue: Animated.Value
+) => {
+  return Animated.parallel([
+    createFadeAnimation(fadeValue, 1, 300),
+    Animated.spring(scaleValue, {
+      toValue: 1,
+      tension: 300,
+      friction: 20,
+      useNativeDriver: true,
+    }),
+    createSlideAnimation(slideValue, 0, 300, Easing.out(Easing.cubic)),
   ]);
 };
 

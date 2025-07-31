@@ -26,9 +26,11 @@ import {
   createSlideAnimation,
   createButtonPressAnimation,
   createLoadingDotsAnimation,
+  createBubbleEntranceAnimation,
   AnimationPresets
 } from '../utils/animations';
 import { QuestionMarkIcon, LightbulbIcon, MicIcon, ChevronRightIcon } from '../components/icons';
+import { useHapticFeedback } from '../utils/hapticFeedback';
 
 interface ChatInterfaceProps {
   entries: GameEntry[];
@@ -79,6 +81,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
   });
 
   const styles = createStyles(theme);
+  const haptic = useHapticFeedback();
 
   // Animation values for messages
   const messageAnimations = useRef<Map<string, {
@@ -112,21 +115,21 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
     return messageAnimations.get(entryId)!;
   };
 
-  // Animate new messages
+  // Animate new messages with Apple Messages-style entrance
   useEffect(() => {
     if (entries.length > 0) {
       const latestEntry = entries[entries.length - 1];
       const animation = getMessageAnimation(latestEntry.id);
 
-      // Animate the new message in
-      Animated.parallel([
-        createFadeAnimation(animation.fadeAnim, 1, AnimationPresets.timing.normal),
-        createSlideAnimation(animation.slideAnim, 0, AnimationPresets.timing.normal),
-        createScaleAnimation(animation.scaleAnim, 1, AnimationPresets.timing.normal),
-      ]).start();
+      // Use bubble entrance animation
+      createBubbleEntranceAnimation(
+        animation.fadeAnim,
+        animation.scaleAnim,
+        animation.slideAnim
+      ).start();
 
       // Scroll to bottom after animation starts
-      setTimeout(scrollToBottom, 100);
+      setTimeout(scrollToBottom, 150);
     }
   }, [entries]);
 
@@ -174,17 +177,19 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
           announceToScreenReader(`AI response: ${optimizedResponse}`, 'polite');
         }
 
-        // Play audio effects based on response content
+        // Play audio effects and haptic feedback based on response content
         const response = latestEntry.response.toLowerCase();
         if (latestEntry.type === 'guess') {
           // Handle guess responses
           if (latestEntry.isCorrect) {
             playEffect('correct_guess');
+            haptic.gameInteraction('correct'); // Success haptic
             if (accessibilitySettings.announceChanges) {
               announceToScreenReader('Correct guess!', 'assertive');
             }
           } else {
             playEffect('incorrect_guess');
+            haptic.gameInteraction('incorrect'); // Warning haptic
             if (accessibilitySettings.announceChanges) {
               announceToScreenReader('Incorrect guess, try again', 'polite');
             }
@@ -193,8 +198,10 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
           // Handle yes/no responses for questions
           if (response.includes('yes') || response.includes('correct') || response.includes('right')) {
             playEffect('yes_response');
+            haptic.selection(); // Light feedback for answers
           } else if (response.includes('no') || response.includes('incorrect') || response.includes('wrong')) {
             playEffect('no_response');
+            haptic.selection(); // Light feedback for answers
           }
         }
       }
@@ -206,10 +213,8 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
       // Animate button press
       createButtonPressAnimation(sendButtonScale).start();
 
-      // Enhanced haptic feedback (respecting accessibility settings)
-      if (accessibilitySettings.hapticFeedback) {
-        touchFeedback.smartTrigger('buttonPress');
-      }
+      // Modern haptic feedback
+      haptic.gameInteraction('send');
       
       // Announce message sent to screen reader
       if (accessibilitySettings.announceChanges) {
@@ -225,14 +230,14 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const handleVoicePressIn = () => {
     if (disabled || questionsUsed >= maxQuestions || !speechState.isSupported) return;
     
-    touchFeedback.smartTrigger('voiceStart');
+    haptic.buttonLongPress(); // Different feedback for voice input
     playEffect('button_click');
     setIsVoiceHolding(true);
     startHoldToTalk();
   };
   
   const handleVoicePressOut = () => {
-    touchFeedback.smartTrigger('voiceEnd');
+    haptic.buttonPress(); // Light feedback on release
     setIsVoiceHolding(false);
     stopHoldToTalk();
   };
@@ -337,15 +342,16 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
           entries.map(renderEntry)
         )}
 
-        {/* Loading indicator - only show for API response, not speech */}
+        {/* Modern Loading Skeleton - native-style */}
         {disabled && !isSpeaking && (
           <View style={styles.loadingContainer}>
             <View style={styles.aiMessageWrapper}>
-              <View style={styles.loadingBubble}>
-                <View style={styles.loadingDots}>
-                  <Animated.View style={[styles.dot, { opacity: loadingDot1 }]} />
-                  <Animated.View style={[styles.dot, { opacity: loadingDot2 }]} />
-                  <Animated.View style={[styles.dot, { opacity: loadingDot3 }]} />
+              <View style={styles.loadingSkeleton}>
+                <View style={styles.skeletonAvatar} />
+                <View style={styles.skeletonContent}>
+                  <Animated.View style={[styles.skeletonLine, styles.skeletonLineShort, { opacity: loadingDot1 }]} />
+                  <Animated.View style={[styles.skeletonLine, styles.skeletonLineMedium, { opacity: loadingDot2 }]} />
+                  <Animated.View style={[styles.skeletonLine, styles.skeletonLineLong, { opacity: loadingDot3 }]} />
                 </View>
               </View>
             </View>
@@ -469,6 +475,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background.secondary,
+    // Ensure viewport constraints
+    minHeight: 0,
+    maxHeight: '100vh',
+    overflow: 'hidden',
+    // Subtle texture for premium feel
+    backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(0,0,0,0.02) 1px, transparent 0)',
+    backgroundSize: '20px 20px',
   },
 
   // Messages Area
@@ -566,25 +579,40 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: theme.spacing[4],
   },
 
-  // Message Bubbles
+  // Message Cards - Modern floating design
   userMessageBubble: {
     backgroundColor: theme.colors.primary[500],
-    borderRadius: theme.borderRadius.lg,
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[2],
-    maxWidth: '80%',
+    borderRadius: theme.borderRadius['2xl'], // More rounded for modern feel
+    paddingHorizontal: theme.spacing[5],
+    paddingVertical: theme.spacing[4],
+    maxWidth: '90%', // Wider on mobile
     flexDirection: 'row',
     alignItems: 'center',
+    // Modern floating card shadow
+    shadowColor: theme.colors.primary[600],
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.20,
+    shadowRadius: 16,
+    elevation: 12,
+    // Subtle gradient overlay
+    backgroundImage: `linear-gradient(135deg, ${theme.colors.primary[500]}, ${theme.colors.primary[600]})`,
   },
   
   aiMessageBubble: {
-    backgroundColor: theme.colors.background.elevated,
-    borderRadius: theme.borderRadius.lg,
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[2],
-    maxWidth: '80%',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)', // Glass morphism
+    backdropFilter: 'blur(20px)',
+    borderRadius: theme.borderRadius['2xl'],
+    paddingHorizontal: theme.spacing[5],
+    paddingVertical: theme.spacing[4],
+    maxWidth: '90%',
     borderWidth: 1,
-    borderColor: theme.colors.border.light,
+    borderColor: 'rgba(0, 0, 0, 0.08)',
+    // Enhanced floating shadow
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 8,
   },
 
   // Guess Indicator
@@ -612,14 +640,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.colors.text.inverse,
   },
 
-  // Message Text
+  // Message Text - improved readability
   userMessageText: {
     fontFamily: theme.typography.fontFamily,
     fontSize: theme.typography.fontSizes.base,
-    fontWeight: theme.typography.fontWeights.normal,
+    fontWeight: theme.typography.fontWeights.medium,
     color: theme.colors.text.inverse,
-    lineHeight: theme.typography.lineHeights.normal * theme.typography.fontSizes.base,
+    lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.base,
     flex: 1,
+    textShadow: '0 0.5px 1px rgba(0,0,0,0.1)',
   },
   
   aiMessageText: {
@@ -627,45 +656,83 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: theme.typography.fontSizes.base,
     fontWeight: theme.typography.fontWeights.normal,
     color: theme.colors.text.primary,
-    lineHeight: theme.typography.lineHeights.normal * theme.typography.fontSizes.base,
+    lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.base,
   },
 
-  // Loading
+  // Modern Skeleton Loading
   loadingContainer: {
     marginBottom: theme.spacing[4],
   },
   
-  loadingBubble: {
-    backgroundColor: theme.colors.background.elevated,
-    borderRadius: theme.borderRadius.lg,
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[3],
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
-  },
-  
-  loadingDots: {
+  loadingSkeleton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    backdropFilter: 'blur(20px)',
+    borderRadius: theme.borderRadius['2xl'],
+    paddingHorizontal: theme.spacing[5],
+    paddingVertical: theme.spacing[4],
+    maxWidth: '90%',
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing[1],
+    alignItems: 'flex-start',
+    gap: theme.spacing[3],
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.08)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
   },
   
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: theme.colors.accent[500],
+  skeletonAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: theme.colors.neutral[200],
+  },
+  
+  skeletonContent: {
+    flex: 1,
+    gap: theme.spacing[2],
+  },
+  
+  skeletonLine: {
+    height: 14,
+    backgroundColor: theme.colors.neutral[200],
+    borderRadius: theme.borderRadius.sm,
+  },
+  
+  skeletonLineShort: {
+    width: '60%',
+  },
+  
+  skeletonLineMedium: {
+    width: '80%',
+  },
+  
+  skeletonLineLong: {
+    width: '45%',
   },
 
-  // Modern Input Area - more mobile-friendly padding
+  // Modern Floating Input Area - Native mobile design
   inputContainer: {
-    backgroundColor: theme.colors.background.primary,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border.light,
+    position: 'fixed',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    // Glass morphism background
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
+    backdropFilter: 'blur(30px)',
+    borderTopWidth: 0, // Remove border for cleaner look
     paddingHorizontal: theme.spacing[4],
     paddingTop: theme.spacing[5],
-    paddingBottom: theme.spacing[8],
-    ...theme.shadows.lg,
+    paddingBottom: `max(${theme.spacing[6]}px, env(safe-area-inset-bottom))`,
+    // Enhanced floating shadow
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 16,
+    zIndex: theme.zIndex.modal, // Higher z-index for floating effect
   },
   
   // Modern Input Row
@@ -676,20 +743,28 @@ const createStyles = (theme: any) => StyleSheet.create({
   modernInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.background.primary,
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
-    borderRadius: theme.borderRadius['3xl'], // More rounded like Twitter
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[3],
-    minHeight: 52,
-    // Clean shadow like Twitter
-    shadowColor: 'rgba(0, 0, 0, 0.1)',
-    shadowOffset: { width: 0, height: 1 },
+    // Native-style frosted glass input
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    backdropFilter: 'blur(16px)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 0, 0, 0.08)',
+    borderRadius: theme.borderRadius['3xl'], 
+    paddingHorizontal: theme.spacing[5],
+    paddingVertical: theme.spacing[4],
+    minHeight: 56, // Native iOS input height
+    // Enhanced floating shadow
+    shadowColor: 'rgba(0, 0, 0, 0.15)',
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 1,
-    shadowRadius: 3,
-    elevation: 2,
-    // Focus state will be handled by React Native Web automatically
+    shadowRadius: 12,
+    elevation: 6,
+    // Native focus effect
+    '&:focus-within': {
+      borderColor: theme.colors.primary[500],
+      shadowColor: theme.colors.primary[300],
+      shadowOpacity: 0.3,
+      transform: [{ scale: 1.02 }],
+    },
   },
   
   modernInputContainerDisabled: {
@@ -777,23 +852,26 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.colors.text.tertiary,
   },
   
-  // Modern Send Button - Twitter-style clean design
+  // Modern Floating Action Button
   modernSendButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44, // Larger for better mobile touch
+    height: 44,
+    borderRadius: 22,
+    // Gradient background for modern premium feel
     backgroundColor: theme.colors.primary[500],
+    backgroundImage: `linear-gradient(135deg, ${theme.colors.primary[500]}, ${theme.colors.primary[600]})`,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 0,
-    // Clean shadow like Twitter
-    shadowColor: 'rgba(29, 161, 242, 0.3)',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 4,
-    elevation: 3,
-    // Hover effect transition
-    transition: 'all 0.2s ease',
+    // Premium floating shadow
+    shadowColor: theme.colors.primary[600],
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
+    // Native-style transforms
+    transform: [{ scale: 1 }],
+    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
   },
   
   modernSendButtonDisabled: {

@@ -404,14 +404,21 @@ const GameHeader: React.FC<GameHeaderProps> = ({
 
 const createStyles = (theme: any, isMobile: boolean, isKeyboardVisible: boolean, isVerySmallScreen?: boolean) => StyleSheet.create({
   container: {
-    backgroundColor: theme.colors.background.elevated,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border.light,
-    position: 'relative',
-    overflow: 'visible',
-    ...theme.shadows.sm,
-    // Reduce shadow on mobile for performance
-    ...(isMobile && { ...theme.shadows.xs }),
+    // Glass morphism effect for modern native feel  
+    backgroundColor: isMobile 
+      ? 'rgba(255, 255, 255, 0.85)' // Semi-transparent for glass effect
+      : theme.colors.background.elevated,
+    backdropFilter: isMobile ? 'blur(20px)' : 'none',
+    borderBottomWidth: 0, // Remove border for cleaner look
+    position: 'sticky',
+    top: 0,
+    zIndex: theme.zIndex.sticky,
+    // Enhanced shadow for floating effect
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: isMobile ? 0.08 : 0.06,
+    shadowRadius: 12,
+    elevation: isMobile ? 8 : 4,
   },
 
   // Compact header row (always visible) - Enhanced for mobile-first

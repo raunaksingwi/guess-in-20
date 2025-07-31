@@ -3,15 +3,15 @@ import { StyleSheet } from 'react-native';
 
 // Simplified color palette - 5 levels per color
 export const colors = {
-  // Primary - Modern blue
+  // Primary - iOS blue
   primary: {
-    50: '#eff6ff',
-    100: '#dbeafe',
-    200: '#bfdbfe',
-    500: '#3b82f6',
-    600: '#2563eb',
-    700: '#1d4ed8',
-    900: '#1e3a8a',
+    50: '#e6f2ff',
+    100: '#cce5ff',
+    200: '#99ccff',
+    500: '#007AFF', // iOS standard blue
+    600: '#0051D5',
+    700: '#0040A8',
+    900: '#002D75',
   },
 
   // Secondary - Modern purple
@@ -204,12 +204,12 @@ export const darkColors = {
   },
 };
 
-// Simplified typography - 5 main sizes + 3 display
+// Apple-quality typography
 export const typography = {
   fontSizes: {
     xs: 12,
     sm: 14,
-    base: 16,
+    base: 17, // iOS standard base size
     lg: 20,
     xl: 24,
     '2xl': 32,
@@ -234,12 +234,12 @@ export const typography = {
 
   lineHeights: {
     tight: 1.25,
-    normal: 1.5,
-    relaxed: 1.75,
+    normal: 1.4, // Better for readability
+    relaxed: 1.5,
   },
 
-  // System font stack
-  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  // System font stack with SF Pro fallbacks
+  fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif',
 };
 
 // Simplified spacing - 8pt grid
@@ -273,57 +273,61 @@ export const borderRadius = {
   full: 9999,
 };
 
-// Simplified shadows - 3 levels
+// Apple-quality shadows
 export const shadows = {
   sm: {
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
     elevation: 1,
   },
   base: {
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
   },
   DEFAULT: {
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
   },
   md: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.10,
+    shadowRadius: 12,
     elevation: 4,
   },
   lg: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
     elevation: 5,
   },
   xl: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
     elevation: 6,
   },
 };
 
-// Animation durations
+// Apple-style animation durations
 export const animations = {
-  fast: 200,
-  normal: 300,
-  slow: 500,
+  fast: 250,
+  normal: 350,
+  slow: 550,
+  spring: {
+    tension: 40,
+    friction: 7,
+  },
 };
 
 // Z-index levels

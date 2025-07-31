@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, ImageBackground } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, ScrollView } from 'react-native';
 import { flex, text, spacing, shadow } from '../styles';
 import { useTheme } from '../contexts/ThemeContext';
 import { GameIntroScreenProps } from '../types/game';
 import { useAudioEffects } from '../hooks/useAudioEffects';
 import { useResponsive } from '../hooks/useResponsive';
+import { useSafeArea } from '../contexts/SafeAreaContext';
 import { touchableStyles, accessibilityHelpers } from '../utils/touchUtils';
 import {
   createEntranceAnimation,
@@ -24,8 +25,9 @@ import { Button, Card } from '../components';
 const GameIntroScreen: React.FC<GameIntroScreenProps> = ({ onStartGame }) => {
   const [isStarting, setIsStarting] = useState(false);
   const { playEffect } = useAudioEffects();
-  const { deviceType, responsiveSpacing, responsiveFontSize, wp } = useResponsive();
+  const { deviceType, responsiveSpacing, responsiveFontSize } = useResponsive();
   const { theme } = useTheme();
+  const { SafeAreaView } = useSafeArea();
 
   // Animation values
   const cardFade = useRef(new Animated.Value(0)).current;
@@ -63,20 +65,6 @@ const GameIntroScreen: React.FC<GameIntroScreenProps> = ({ onStartGame }) => {
       setIsStarting(false);
     }, 500);
   };
-  // Responsive styles
-  const containerPadding = responsiveSpacing({
-    xs: theme.spacing[3],
-    sm: theme.spacing[4],
-    md: theme.spacing[6],
-    lg: theme.spacing[8],
-  });
-
-  const cardPadding = responsiveSpacing({
-    xs: theme.spacing[4],
-    sm: theme.spacing[6],
-    md: theme.spacing[8],
-    lg: theme.spacing[10],
-  });
 
   const titleFontSize = responsiveFontSize({
     xs: theme.typography.fontSizes['2xl'],
@@ -84,22 +72,28 @@ const GameIntroScreen: React.FC<GameIntroScreenProps> = ({ onStartGame }) => {
     md: theme.typography.fontSizes['4xl'],
   });
 
-  const iconSize = deviceType.isPhone ? 28 : deviceType.isTablet ? 32 : 36;
+  const iconSize = deviceType.isPhone ? 20 : deviceType.isTablet ? 24 : 28;
 
-  const styles = createStyles(theme);
+  const styles = createStyles(theme, deviceType);
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       {/* Background with subtle gradient effect */}
       <View style={styles.backgroundGradient} />
       
-      {/* Main content */}
-      <View style={styles.contentContainer}>
+      {/* Scrollable content with simplified layout */}
+      <ScrollView 
+        style={styles.scrollContainer}
+        contentContainerStyle={styles.contentContainer}
+        showsVerticalScrollIndicator={false}
+        bounces={true}
+        keyboardShouldPersistTaps="handled"
+        alwaysBounceVertical={false}
+      >
         <Animated.View
           style={[
             styles.heroCard,
             {
-              padding: cardPadding,
               opacity: cardFade,
               transform: [
                 { scale: cardScale },
@@ -188,10 +182,10 @@ const GameIntroScreen: React.FC<GameIntroScreenProps> = ({ onStartGame }) => {
               title={isStarting ? "Starting Game..." : "Start Game"}
               onPress={handleStartGame}
               variant="primary"
-              size="xl"
+              size={deviceType.isPhone ? "lg" : "xl"}
               disabled={isStarting}
               loading={isStarting}
-              icon={!isStarting ? <PlayIcon size={20} color={theme.colors.text.inverse} /> : undefined}
+              icon={!isStarting ? <PlayIcon size={deviceType.isPhone ? 18 : 20} color={theme.colors.text.inverse} /> : undefined}
               accessibilityLabel={isStarting ? 'Starting game...' : 'Start new game'}
               accessibilityHint="Tap to begin a new 20 questions game"
             />
@@ -201,180 +195,158 @@ const GameIntroScreen: React.FC<GameIntroScreenProps> = ({ onStartGame }) => {
             </Text>
           </Animated.View>
         </Animated.View>
-      </View>
-    </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
-const createStyles = (theme: any) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background.secondary,
-  },
+const createStyles = (theme: any, deviceType: any) => {
+  const spacing = deviceType.isPhone ? theme.spacing[3] : deviceType.isTablet ? theme.spacing[4] : theme.spacing[5];
+  // Much smaller vertical spacing to fit content on one screen
+  const verticalSpacing = deviceType.isPhone ? theme.spacing[2] : deviceType.isTablet ? theme.spacing[3] : theme.spacing[4];
   
-  // Background gradient effect
-  backgroundGradient: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: theme.colors.background.secondary, // Fallback for React Native
-  },
-  
-  contentContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 0,
-    paddingVertical: 0,
-  },
-  
-  // Hero Card - Full screen layout
-  heroCard: {
-    width: '100%',
-    backgroundColor: 'transparent',
-    borderRadius: 0,
-    borderWidth: 0,
-  },
-  
-  // Hero Section
-  heroSection: {
-    alignItems: 'center',
-    marginBottom: theme.spacing[8],
-  },
-  
-  iconContainer: {
-    marginBottom: theme.spacing[6],
-  },
-  
-  iconBackground: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: theme.colors.primary[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...theme.shadows.lg,
-  },
-  
-  title: {
-    fontFamily: theme.typography.fontFamily,
-    fontWeight: theme.typography.fontWeights.bold,
-    color: theme.colors.text.primary,
-    textAlign: 'center',
-    marginBottom: theme.spacing[4],
-  },
-  
-  subtitle: {
-    fontFamily: theme.typography.fontFamily,
-    fontSize: theme.typography.fontSizes.lg,
-    fontWeight: theme.typography.fontWeights.regular,
-    color: theme.colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: theme.typography.fontSizes.lg * theme.typography.lineHeights.relaxed,
-    marginBottom: theme.spacing[6],
-  },
-  
-  // Features Container
-  featuresContainer: {
-    marginBottom: theme.spacing[10],
-  },
-  
-  featureRow: {
-    flexDirection: 'row',
-    marginBottom: theme.spacing[4],
-    gap: theme.spacing[4],
-  },
-  
-  featureCard: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  
-  featureIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: theme.colors.neutral[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing[3],
-  },
-  
-  featureTitle: {
-    fontFamily: theme.typography.fontFamily,
-    fontSize: theme.typography.fontSizes.sm,
-    fontWeight: theme.typography.fontWeights.medium,
-    color: theme.colors.text.primary,
-    textAlign: 'center',
-    marginBottom: theme.spacing[1],
-  },
-  
-  featureText: {
-    fontFamily: theme.typography.fontFamily,
-    fontSize: theme.typography.fontSizes.sm,
-    fontWeight: theme.typography.fontWeights.regular,
-    color: theme.colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: theme.typography.fontSizes.sm * theme.typography.lineHeights.normal,
-  },
-  
-  // CTA Section
-  ctaContainer: {
-    alignItems: 'center',
-  },
-  
-  // Button styles removed - now using Button component
-  
-  helpText: {
-    fontFamily: theme.typography.fontFamily,
-    fontSize: theme.typography.fontSizes.sm,
-    fontWeight: theme.typography.fontWeights.regular,
-    color: theme.colors.text.secondary,
-    textAlign: 'center',
-  },
-  
-  // Icon Text Styles
-  heroIconText: {
-    textAlign: 'center',
-  },
-  
-  featureIconText: {
-    fontSize: 20,
-    textAlign: 'center',
-    fontWeight: theme.typography.fontWeights.bold,
-  },
-  
-  buttonIcon: {
-    fontSize: 20,
-    color: 'white',
-  },
-  
-  // Loading animation
-  loadingDots: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  
-  loadingDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: theme.colors.text.inverse,
-  },
-  
-  loadingDot1: {
-    opacity: 0.3,
-  },
-  
-  loadingDot2: {
-    opacity: 0.6,
-  },
-  
-  loadingDot3: {
-    opacity: 1,
-  },
-});
+  return StyleSheet.create({
+    // Standard React Native Web container pattern
+    container: {
+      flex: 1, // This is the key - let flex handle the layout
+      backgroundColor: theme.colors.background.secondary,
+    },
+    
+    // Background gradient effect
+    backgroundGradient: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: theme.colors.background.secondary,
+    },
+
+    // Standard ScrollView container  
+    scrollContainer: {
+      flex: 1,
+    },
+    
+    // Content container - simple layout that prevents overflow
+    contentContainer: {
+      alignItems: 'center',
+      paddingHorizontal: spacing,
+      paddingVertical: verticalSpacing,
+    },
+    
+    // Hero Card - standard responsive layout
+    heroCard: {
+      width: '100%',
+      maxWidth: 600,
+      backgroundColor: 'transparent',
+      alignSelf: 'center',
+    },
+    
+    // Hero Section - much more compact
+    heroSection: {
+      alignItems: 'center',
+      marginBottom: deviceType.isPhone ? theme.spacing[3] : theme.spacing[4],
+    },
+    
+    iconContainer: {
+      marginBottom: deviceType.isPhone ? theme.spacing[2] : theme.spacing[3],
+    },
+    
+    iconBackground: {
+      width: deviceType.isPhone ? 48 : 64,
+      height: deviceType.isPhone ? 48 : 64,
+      borderRadius: deviceType.isPhone ? 24 : 32,
+      backgroundColor: theme.colors.primary[100],
+      alignItems: 'center',
+      justifyContent: 'center',
+      ...theme.shadows.md,
+    },
+    
+    title: {
+      fontFamily: theme.typography.fontFamily,
+      fontWeight: theme.typography.fontWeights.bold,
+      color: theme.colors.text.primary,
+      textAlign: 'center',
+      marginBottom: deviceType.isPhone ? theme.spacing[1] : theme.spacing[2],
+    },
+    
+    subtitle: {
+      fontFamily: theme.typography.fontFamily,
+      fontSize: theme.typography.fontSizes.lg,
+      fontWeight: theme.typography.fontWeights.regular,
+      color: theme.colors.text.secondary,
+      textAlign: 'center',
+      lineHeight: theme.typography.fontSizes.lg * theme.typography.lineHeights.relaxed,
+      marginBottom: deviceType.isPhone ? theme.spacing[3] : theme.spacing[4],
+    },
+    
+    // Features Container - more compact
+    featuresContainer: {
+      marginBottom: deviceType.isPhone ? theme.spacing[3] : theme.spacing[4],
+      width: '100%',
+    },
+    
+    featureRow: {
+      flexDirection: 'row',
+      marginBottom: deviceType.isPhone ? theme.spacing[2] : theme.spacing[3],
+      gap: theme.spacing[2],
+      justifyContent: 'space-between',
+    },
+    
+    featureCard: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    
+    featureIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: theme.colors.neutral[100],
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: theme.spacing[3],
+    },
+    
+    featureTitle: {
+      fontFamily: theme.typography.fontFamily,
+      fontSize: theme.typography.fontSizes.sm,
+      fontWeight: theme.typography.fontWeights.medium,
+      color: theme.colors.text.primary,
+      textAlign: 'center',
+      marginBottom: theme.spacing[1],
+    },
+    
+    featureText: {
+      fontFamily: theme.typography.fontFamily,
+      fontSize: theme.typography.fontSizes.sm,
+      fontWeight: theme.typography.fontWeights.regular,
+      color: theme.colors.text.secondary,
+      textAlign: 'center',
+      lineHeight: theme.typography.fontSizes.sm * theme.typography.lineHeights.normal,
+    },
+    
+    // CTA Section
+    ctaContainer: {
+      alignItems: 'center',
+    },
+    
+    helpText: {
+      fontFamily: theme.typography.fontFamily,
+      fontSize: deviceType.isPhone ? theme.typography.fontSizes.xs : theme.typography.fontSizes.sm,
+      fontWeight: theme.typography.fontWeights.regular,
+      color: theme.colors.text.secondary,
+      textAlign: 'center',
+      marginTop: deviceType.isPhone ? theme.spacing[2] : theme.spacing[3],
+    },
+    
+    // Icon Text Styles
+    featureIconText: {
+      fontSize: 20,
+      textAlign: 'center',
+      fontWeight: theme.typography.fontWeights.bold,
+    },
+  });
+};
 
 export default GameIntroScreen;
