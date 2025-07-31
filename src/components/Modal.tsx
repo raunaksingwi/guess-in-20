@@ -8,7 +8,8 @@ import {
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
 import { useResponsive } from '../hooks/useResponsive';
-import { touchableStyles, accessibilityHelpers } from '../utils/touchUtils';
+import { touchableStyles, accessibilityHelpers, touchFeedback } from '../utils/touchUtils';
+import { useTapOutsideHandler } from '../utils/tapOutsideToDismiss';
 import { text } from '../styles';
 
 interface ModalProps {
@@ -22,6 +23,7 @@ interface ModalProps {
   onCancel: () => void;
   fadeAnim: Animated.Value;
   scaleAnim: Animated.Value;
+  enableTapOutsideToDismiss?: boolean;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -35,12 +37,24 @@ const Modal: React.FC<ModalProps> = ({
   onCancel,
   fadeAnim,
   scaleAnim,
+  enableTapOutsideToDismiss = true,
 }) => {
   const { theme } = useTheme();
   const { deviceType, responsiveSpacing, wp } = useResponsive();
 
   const modalWidth = deviceType.isPhone ? wp(90) : deviceType.isTablet ? wp(70) : 400;
   const styles = createStyles(theme);
+
+  // Tap outside to dismiss functionality
+  const { containerRef, overlayTouchHandler } = useTapOutsideHandler(
+    () => {
+      if (enableTapOutsideToDismiss) {
+        touchFeedback.smartTrigger('light');
+        onCancel();
+      }
+    },
+    enableTapOutsideToDismiss
+  );
 
   if (!visible) return null;
 
@@ -50,8 +64,10 @@ const Modal: React.FC<ModalProps> = ({
         styles.modalOverlay,
         { opacity: fadeAnim }
       ]}
+      onTouchEnd={overlayTouchHandler}
     >
       <Animated.View
+        ref={containerRef}
         style={[
           styles.modalContainer,
           {
@@ -85,7 +101,10 @@ const Modal: React.FC<ModalProps> = ({
         <View style={styles.modalActions}>
           <TouchableOpacity
             style={[styles.modalButton, styles.cancelButton, touchableStyles.button.style]}
-            onPress={onCancel}
+            onPress={() => {
+              touchFeedback.smartTrigger('buttonPress');
+              onCancel();
+            }}
             activeOpacity={touchableStyles.button.activeOpacity}
             {...accessibilityHelpers.button('Cancel', 'Cancel the action')}
           >
@@ -96,7 +115,10 @@ const Modal: React.FC<ModalProps> = ({
 
           <TouchableOpacity
             style={[styles.modalButton, styles.confirmButton, touchableStyles.button.style]}
-            onPress={onConfirm}
+            onPress={() => {
+              touchFeedback.smartTrigger('heavy');
+              onConfirm();
+            }}
             activeOpacity={touchableStyles.button.activeOpacity}
             {...accessibilityHelpers.button('Confirm', 'Confirm the action')}
           >

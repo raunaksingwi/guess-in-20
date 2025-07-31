@@ -319,9 +319,9 @@ export const mobileTouch = {
   },
 };
 
-// Touch feedback intensity management
+// Enhanced touch feedback intensity management with simulation
 export const touchFeedback = {
-  // Haptic feedback patterns
+  // Haptic feedback patterns (in milliseconds)
   patterns: {
     light: 10,
     medium: 25,
@@ -329,21 +329,293 @@ export const touchFeedback = {
     success: [10, 100, 10],
     error: [50, 100, 50, 100, 50],
     warning: [25, 50, 25],
+    // Voice input specific patterns
+    voiceStart: [15, 50, 15],
+    voiceEnd: [10, 30, 10],
+    voiceError: [50, 100, 50],
+    // Button interaction patterns
+    buttonPress: 15,
+    buttonRelease: 8,
+    buttonHold: [20, 100, 20],
+    // Gesture patterns
+    swipeStart: 12,
+    swipeEnd: 8,
+    longPressStart: [30, 150, 30],
+    // Notification patterns
+    notification: [25, 100, 25, 100, 25],
+    alert: [50, 200, 50, 200, 50],
   },
 
-  // Trigger haptic feedback if available
-  trigger: (pattern: keyof typeof touchFeedback.patterns | number | number[]) => {
-    if (!('vibrate' in navigator)) return;
+  // Visual feedback simulation for devices without haptic support
+  visualFeedback: {
+    // Create visual pulse effect
+    createPulseEffect: (element: HTMLElement, intensity: 'light' | 'medium' | 'heavy' = 'medium') => {
+      if (!element) return;
 
-    const vibrationPattern = typeof pattern === 'string' 
-      ? touchFeedback.patterns[pattern] 
-      : pattern;
+      const intensityMap = {
+        light: { scale: 1.02, duration: 100 },
+        medium: { scale: 1.05, duration: 150 },
+        heavy: { scale: 1.08, duration: 200 },
+      };
 
-    navigator.vibrate(vibrationPattern);
+      const { scale, duration } = intensityMap[intensity];
+      
+      element.style.transition = `transform ${duration}ms ease-out`;
+      element.style.transform = `scale(${scale})`;
+      
+      setTimeout(() => {
+        element.style.transform = 'scale(1)';
+        setTimeout(() => {
+          element.style.transition = '';
+        }, duration);
+      }, duration / 2);
+    },
+
+    // Create flash effect
+    createFlashEffect: (element: HTMLElement, color: string = 'rgba(255, 255, 255, 0.3)') => {
+      if (!element) return;
+
+      const originalBackground = element.style.backgroundColor;
+      element.style.transition = 'background-color 100ms ease-out';
+      element.style.backgroundColor = color;
+      
+      setTimeout(() => {
+        element.style.backgroundColor = originalBackground;
+        setTimeout(() => {
+          element.style.transition = '';
+        }, 100);
+      }, 100);
+    },
+
+    // Create ripple effect
+    createRippleEffect: (element: HTMLElement, x: number, y: number, color: string = 'rgba(255, 255, 255, 0.4)') => {
+      if (!element) return;
+
+      const rect = element.getBoundingClientRect();
+      const ripple = document.createElement('div');
+      const size = Math.max(rect.width, rect.height);
+      
+      ripple.style.position = 'absolute';
+      ripple.style.borderRadius = '50%';
+      ripple.style.backgroundColor = color;
+      ripple.style.width = ripple.style.height = '0px';
+      ripple.style.left = (x - rect.left) + 'px';
+      ripple.style.top = (y - rect.top) + 'px';
+      ripple.style.pointerEvents = 'none';
+      ripple.style.transition = 'all 300ms ease-out';
+      ripple.style.zIndex = '1000';
+      
+      element.style.position = element.style.position || 'relative';
+      element.style.overflow = 'hidden';
+      element.appendChild(ripple);
+      
+      // Trigger animation
+      requestAnimationFrame(() => {
+        ripple.style.width = ripple.style.height = size + 'px';
+        ripple.style.left = (x - rect.left - size / 2) + 'px';
+        ripple.style.top = (y - rect.top - size / 2) + 'px';
+        ripple.style.opacity = '0';
+      });
+      
+      // Cleanup
+      setTimeout(() => {
+        if (ripple.parentNode) {
+          ripple.parentNode.removeChild(ripple);
+        }
+      }, 300);
+    },
+  },
+
+  // Audio feedback simulation
+  audioFeedback: {
+    // Create audio context for sound generation
+    audioContext: null as AudioContext | null,
+    
+    // Initialize audio context
+    init: () => {
+      if (touchFeedback.audioFeedback.audioContext) return;
+      
+      try {
+        const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+        touchFeedback.audioFeedback.audioContext = new AudioContext();
+      } catch (error) {
+        console.warn('Audio feedback not supported:', error);
+      }
+    },
+
+    // Play tone for feedback
+    playTone: (frequency: number = 800, duration: number = 50, volume: number = 0.1) => {
+      const ctx = touchFeedback.audioFeedback.audioContext;
+      if (!ctx) return;
+
+      const oscillator = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      
+      oscillator.frequency.value = frequency;
+      oscillator.type = 'sine';
+      
+      gainNode.gain.setValueAtTime(0, ctx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(volume, ctx.currentTime + 0.01);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration / 1000);
+      
+      oscillator.start(ctx.currentTime);
+      oscillator.stop(ctx.currentTime + duration / 1000);
+    },
+
+    // Predefined sound patterns
+    sounds: {
+      light: () => touchFeedback.audioFeedback.playTone(1000, 30, 0.05),
+      medium: () => touchFeedback.audioFeedback.playTone(800, 50, 0.08),
+      heavy: () => touchFeedback.audioFeedback.playTone(600, 80, 0.12),
+      success: () => {
+        touchFeedback.audioFeedback.playTone(800, 100, 0.08);
+        setTimeout(() => touchFeedback.audioFeedback.playTone(1200, 100, 0.08), 120);
+      },
+      error: () => {
+        touchFeedback.audioFeedback.playTone(400, 200, 0.1);
+      },
+    },
+  },
+
+  // Enhanced trigger function with fallbacks
+  trigger: (
+    pattern: keyof typeof touchFeedback.patterns | number | number[],
+    options: {
+      element?: HTMLElement;
+      fallbackToVisual?: boolean;
+      fallbackToAudio?: boolean;
+      visualIntensity?: 'light' | 'medium' | 'heavy';
+      audioEnabled?: boolean;
+    } = {}
+  ) => {
+    const {
+      element,
+      fallbackToVisual = true,
+      fallbackToAudio = false,
+      visualIntensity = 'medium',
+      audioEnabled = false,
+    } = options;
+
+    // Try native haptic feedback first
+    if ('vibrate' in navigator) {
+      const vibrationPattern = typeof pattern === 'string' 
+        ? touchFeedback.patterns[pattern] 
+        : pattern;
+
+      try {
+        navigator.vibrate(vibrationPattern);
+        return; // Success, no need for fallbacks
+      } catch (error) {
+        console.warn('Haptic feedback failed:', error);
+      }
+    }
+
+    // Fallback to visual feedback
+    if (fallbackToVisual && element) {
+      touchFeedback.visualFeedback.createPulseEffect(element, visualIntensity);
+    }
+
+    // Fallback to audio feedback
+    if (fallbackToAudio || audioEnabled) {
+      touchFeedback.audioFeedback.init();
+      
+      if (typeof pattern === 'string' && touchFeedback.audioFeedback.sounds[pattern as keyof typeof touchFeedback.audioFeedback.sounds]) {
+        touchFeedback.audioFeedback.sounds[pattern as keyof typeof touchFeedback.audioFeedback.sounds]();
+      } else {
+        touchFeedback.audioFeedback.sounds.medium();
+      }
+    }
+  },
+
+  // Enhanced trigger with element and position for ripple effect
+  triggerWithRipple: (
+    pattern: keyof typeof touchFeedback.patterns | number | number[],
+    element: HTMLElement,
+    x: number,
+    y: number,
+    options: {
+      rippleColor?: string;
+      fallbackToAudio?: boolean;
+    } = {}
+  ) => {
+    const { rippleColor = 'rgba(255, 255, 255, 0.4)', fallbackToAudio = false } = options;
+
+    // Try haptic feedback
+    touchFeedback.trigger(pattern, { fallbackToAudio });
+
+    // Always show ripple effect for touch feedback
+    touchFeedback.visualFeedback.createRippleEffect(element, x, y, rippleColor);
   },
 
   // Check if haptic feedback is supported
   isSupported: () => 'vibrate' in navigator,
+
+  // Check if visual feedback is supported
+  isVisualFeedbackSupported: () => typeof document !== 'undefined',
+
+  // Check if audio feedback is supported
+  isAudioFeedbackSupported: () => {
+    try {
+      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+      return !!AudioContext;
+    } catch {
+      return false;
+    }
+  },
+
+  // Get available feedback methods
+  getAvailableFeedbackMethods: () => {
+    return {
+      haptic: touchFeedback.isSupported(),
+      visual: touchFeedback.isVisualFeedbackSupported(),
+      audio: touchFeedback.isAudioFeedbackSupported(),
+    };
+  },
+
+  // Configure global feedback preferences
+  preferences: {
+    enableHaptic: true,
+    enableVisual: true,
+    enableAudio: false,
+    visualIntensity: 'medium' as 'light' | 'medium' | 'heavy',
+    audioVolume: 0.1,
+  },
+
+  // Update preferences
+  updatePreferences: (newPreferences: Partial<typeof touchFeedback.preferences>) => {
+    touchFeedback.preferences = { ...touchFeedback.preferences, ...newPreferences };
+  },
+
+  // Smart trigger that uses preferences
+  smartTrigger: (
+    pattern: keyof typeof touchFeedback.patterns | number | number[],
+    element?: HTMLElement,
+    position?: { x: number; y: number }
+  ) => {
+    const prefs = touchFeedback.preferences;
+    
+    if (prefs.enableHaptic && touchFeedback.isSupported()) {
+      touchFeedback.trigger(pattern);
+    }
+    
+    if (prefs.enableVisual && element) {
+      if (position) {
+        touchFeedback.visualFeedback.createRippleEffect(element, position.x, position.y);
+      } else {
+        touchFeedback.visualFeedback.createPulseEffect(element, prefs.visualIntensity);
+      }
+    }
+    
+    if (prefs.enableAudio && touchFeedback.isAudioFeedbackSupported()) {
+      touchFeedback.audioFeedback.init();
+      if (typeof pattern === 'string' && touchFeedback.audioFeedback.sounds[pattern as keyof typeof touchFeedback.audioFeedback.sounds]) {
+        touchFeedback.audioFeedback.sounds[pattern as keyof typeof touchFeedback.audioFeedback.sounds]();
+      }
+    }
+  },
 };
 
 // Touch gesture recognition

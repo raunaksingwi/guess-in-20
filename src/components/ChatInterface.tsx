@@ -16,7 +16,8 @@ import AudioManager from './AudioManager';
 import { useAudioEffects } from '../hooks/useAudioEffects';
 import { useResponsive } from '../hooks/useResponsive';
 import { useKeyboardHandler } from '../hooks/useKeyboardHandler';
-import { touchableStyles, accessibilityHelpers, debounce } from '../utils/touchUtils';
+import { touchableStyles, accessibilityHelpers, debounce, touchFeedback } from '../utils/touchUtils';
+import { useMomentumScrolling } from '../utils/momentumScrolling';
 import {
   createFadeAnimation,
   createScaleAnimation,
@@ -60,12 +61,19 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
     stopHoldToTalk,
     resetTranscript
   } = useSpeechRecognition();
-  const scrollViewRef = useRef<ScrollView>(null);
   const inputRef = useRef<TextInput>(null);
   const { playEffect } = useAudioEffects();
   const { deviceType, responsiveSpacing, responsiveFontSize, wp } = useResponsive();
   const { keyboardVisible, keyboardHeight } = useKeyboardHandler();
   const { theme } = useTheme();
+
+  // Enhanced momentum scrolling
+  const { scrollViewRef, scrollManager, scrollViewProps } = useMomentumScrolling({
+    decelerationRate: 0.998,
+    bounces: true,
+    showsVerticalScrollIndicator: false,
+    scrollEventThrottle: 16,
+  });
 
   const styles = createStyles(theme);
 
@@ -86,7 +94,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   // Auto-scroll to bottom when new entries are added
   const scrollToBottom = () => {
-    scrollViewRef.current?.scrollToEnd({ animated: true });
+    scrollManager.scrollToBottom(true);
   };
 
   // Create animation values for new messages
@@ -183,6 +191,9 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
       // Animate button press
       createButtonPressAnimation(sendButtonScale).start();
 
+      // Enhanced haptic feedback
+      touchFeedback.smartTrigger('buttonPress');
+      
       playEffect('message_sent');
       onSubmitMessage(message.trim());
       setMessage('');
@@ -192,12 +203,14 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const handleVoicePressIn = () => {
     if (disabled || questionsUsed >= maxQuestions || !speechState.isSupported) return;
     
+    touchFeedback.smartTrigger('voiceStart');
     playEffect('button_click');
     setIsVoiceHolding(true);
     startHoldToTalk();
   };
   
   const handleVoicePressOut = () => {
+    touchFeedback.smartTrigger('voiceEnd');
     setIsVoiceHolding(false);
     stopHoldToTalk();
   };
@@ -261,8 +274,8 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
           styles.messagesContent,
           { paddingHorizontal: responsiveSpacing({ xs: theme.spacing[3], sm: theme.spacing[4] }) }
         ]}
-        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        {...scrollViewProps}
       >
         {entries.length === 0 ? (
           <View style={styles.welcomeContainer}>
@@ -670,7 +683,6 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: theme.spacing[1],
     marginRight: theme.spacing[3],
     lineHeight: theme.typography.lineHeights.relaxed * theme.typography.fontSizes.base,
-    outline: 'none',
     borderWidth: 0,
     backgroundColor: 'transparent',
     // Twitter-like placeholder styling

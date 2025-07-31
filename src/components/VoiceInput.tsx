@@ -9,7 +9,8 @@ import {
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { theme, text, spacing } from '../styles';
 import { useResponsive } from '../hooks/useResponsive';
-import { touchableStyles, accessibilityHelpers } from '../utils/touchUtils';
+import { touchableStyles, accessibilityHelpers, touchFeedback } from '../utils/touchUtils';
+import { usePressAndHoldGesture, pressAndHoldUtils } from '../utils/pressAndHoldGesture';
 import { MicIcon } from '../components/icons';
 
 interface VoiceInputProps {
@@ -30,7 +31,7 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
     startHoldToTalk,
     stopHoldToTalk,
     resetTranscript,
-    isHolding,
+    isHolding: speechIsHolding,
   } = useSpeechRecognition();
 
   const pulseAnim = React.useRef(new Animated.Value(1)).current;
@@ -39,11 +40,37 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
   const waveAnim2 = React.useRef(new Animated.Value(0)).current;
   const waveAnim3 = React.useRef(new Animated.Value(0)).current;
   const buttonScaleAnim = React.useRef(new Animated.Value(1)).current;
+  const buttonRef = React.useRef<View>(null);
   const { deviceType, responsiveSpacing } = useResponsive();
+
+  // Enhanced press-and-hold gesture for voice input
+  const { gestureHandlers, isHolding, holdProgress } = usePressAndHoldGesture(
+    pressAndHoldUtils.createVoiceInputConfig(),
+    {
+      onHoldStart: () => {
+        if (!disabled && state.isSupported) {
+          startHoldToTalk();
+          touchFeedback.smartTrigger('voiceStart', buttonRef.current as any);
+        }
+      },
+      onHoldEnd: () => {
+        if (!disabled && state.isSupported) {
+          stopHoldToTalk();
+          touchFeedback.smartTrigger('voiceEnd', buttonRef.current as any);
+        }
+      },
+      onPressCancel: () => {
+        if (!disabled && state.isSupported) {
+          stopHoldToTalk();
+          touchFeedback.smartTrigger('error', buttonRef.current as any);
+        }
+      },
+    }
+  );
 
   // Handle transcript changes
   useEffect(() => {
-    if (state.transcript && !state.isListening && !isHolding) {
+    if (state.transcript && !state.isListening && !speechIsHolding) {
       // Only send transcript when recognition has stopped and we have a result
       const transcript = state.transcript.trim();
       if (transcript) {
@@ -51,7 +78,7 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
         resetTranscript();
       }
     }
-  }, [state.transcript, state.isListening, isHolding, onTranscript, resetTranscript]);
+  }, [state.transcript, state.isListening, speechIsHolding, onTranscript, resetTranscript]);
 
   // Enhanced animation for microphone button when listening
   useEffect(() => {
@@ -137,29 +164,22 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
     }
   }, [state.isListening, pulseAnim, glowAnim, waveAnim1, waveAnim2, waveAnim3]);
 
-  const handlePressIn = useCallback(() => {
-    if (!disabled && state.isSupported) {
-      // Scale down button for press feedback
+  // Enhanced button press animations with gesture feedback
+  React.useEffect(() => {
+    if (isHolding || state.isListening) {
       Animated.timing(buttonScaleAnim, {
         toValue: 0.95,
         duration: 100,
         useNativeDriver: true,
       }).start();
-      startHoldToTalk();
-    }
-  }, [disabled, state.isSupported, startHoldToTalk, buttonScaleAnim]);
-
-  const handlePressOut = useCallback(() => {
-    if (!disabled && state.isSupported) {
-      // Scale back to normal
+    } else {
       Animated.timing(buttonScaleAnim, {
         toValue: 1,
         duration: 150,
         useNativeDriver: true,
       }).start();
-      stopHoldToTalk();
     }
-  }, [disabled, state.isSupported, stopHoldToTalk, buttonScaleAnim]);
+  }, [isHolding, state.isListening, buttonScaleAnim]);
 
   if (!state.isSupported) {
     return (
@@ -276,6 +296,7 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
           ]}
         >
           <TouchableOpacity
+            ref={buttonRef}
             style={[
               styles.voiceButton,
               {
@@ -283,11 +304,10 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
                 height: buttonSize,
                 borderRadius: buttonSize / 2,
               },
-              state.isListening && styles.voiceButtonActive,
+              (state.isListening || isHolding) && styles.voiceButtonActive,
               disabled && styles.voiceButtonDisabled,
             ]}
-            onPressIn={handlePressIn}
-            onPressOut={handlePressOut}
+            {...gestureHandlers}
             disabled={disabled}
             activeOpacity={0.9}
             {...accessibilityHelpers.button(
