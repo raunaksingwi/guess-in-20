@@ -12,6 +12,7 @@ import { useAudioEffects } from '../hooks/useAudioEffects';
 import { useResponsive } from '../hooks/useResponsive';
 import { useTheme } from '../contexts/ThemeContext';
 import { useSafeArea } from '../contexts/SafeAreaContext';
+import { useAccessibility } from '../contexts/AccessibilityContext';
 import { SpeakerIcon, SpeakerOffIcon, ChevronRightIcon } from './icons';
 import TouchOptimizedButton from './TouchOptimizedButton';
 import { touchableStyles, accessibilityHelpers } from '../utils/touchUtils';
@@ -54,6 +55,7 @@ const GameHeader: React.FC<GameHeaderProps> = ({
   const { theme: currentTheme } = useTheme();
   const { settings: audioSettings, toggleEnabled: toggleAudio } = useAudioEffects();
   const { insets, isMobile, isKeyboardVisible } = useSafeArea();
+  const { settings: accessibilitySettings, getAccessibilityProps, announceToScreenReader } = useAccessibility();
 
   const progressPercentage = (questionsUsed / maxQuestions) * 100;
   const questionsRemaining = maxQuestions - questionsUsed;
@@ -120,17 +122,37 @@ const GameHeader: React.FC<GameHeaderProps> = ({
   const handleGiveUpPress = () => {
     createButtonPressAnimation(giveUpButtonScale).start();
     playEffect('button_click');
+    
+    // Announce action to screen reader
+    if (accessibilitySettings.announceChanges) {
+      announceToScreenReader('Giving up game, revealing answer', 'assertive');
+    }
+    
     onGiveUp();
   };
 
   const handleAudioToggle = () => {
     playEffect('button_click');
+    
+    // Announce audio state change
+    if (accessibilitySettings.announceChanges) {
+      const newState = audioSettings.enabled ? 'disabled' : 'enabled';
+      announceToScreenReader(`Audio ${newState}`, 'polite');
+    }
+    
     toggleAudio();
   };
 
   const handleToggleCollapse = () => {
     if (onToggleCollapse) {
       playEffect('button_click');
+      
+      // Announce collapse state change
+      if (accessibilitySettings.announceChanges) {
+        const newState = effectiveIsCollapsed ? 'expanded' : 'collapsed';
+        announceToScreenReader(`Header ${newState}`, 'polite');
+      }
+      
       onToggleCollapse();
     }
   };
@@ -232,10 +254,13 @@ const GameHeader: React.FC<GameHeaderProps> = ({
             ]}
             onPress={handleAudioToggle}
             activeOpacity={0.7}
-            {...accessibilityHelpers.button(
-              'Toggle audio',
-              `Turn ${audioSettings.enabled ? 'off' : 'on'} audio effects`
-            )}
+            {...getAccessibilityProps('button', {
+              label: 'Toggle audio',
+              hint: `Turn ${audioSettings.enabled ? 'off' : 'on'} audio effects`,
+              state: {
+                selected: audioSettings.enabled,
+              },
+            })}
           >
             {audioSettings.enabled ? (
               <SpeakerIcon 
@@ -281,10 +306,13 @@ const GameHeader: React.FC<GameHeaderProps> = ({
                 onPress={handleGiveUpPress}
                 disabled={disabled}
                 activeOpacity={0.8}
-                {...accessibilityHelpers.button(
-                  'Give up',
-                  'End the current game and reveal the answer'
-                )}
+                {...getAccessibilityProps('button', {
+                  label: 'Give up',
+                  hint: 'End the current game and reveal the answer',
+                  state: {
+                    disabled: disabled,
+                  },
+                })}
               >
                 <Text style={[
                   styles.giveUpButtonText,
@@ -305,10 +333,13 @@ const GameHeader: React.FC<GameHeaderProps> = ({
               ]}
               onPress={handleToggleCollapse}
               activeOpacity={0.7}
-              {...accessibilityHelpers.button(
-                effectiveIsCollapsed ? 'Expand header' : 'Collapse header',
-                effectiveIsCollapsed ? 'Show detailed progress information' : 'Hide detailed progress information'
-              )}
+              {...getAccessibilityProps('button', {
+                label: effectiveIsCollapsed ? 'Expand header' : 'Collapse header',
+                hint: effectiveIsCollapsed ? 'Show detailed progress information' : 'Hide detailed progress information',
+                state: {
+                  expanded: !effectiveIsCollapsed,
+                },
+              })}
             >
               <Animated.View
                 style={{

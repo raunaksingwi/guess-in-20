@@ -9,6 +9,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import AudioEffectsManager from './components/AudioEffectsManager';
 import ThemeTransition from './components/ThemeTransition';
 import Modal from './components/Modal';
+import VoiceControlManager from './components/VoiceControlManager';
 // import ErrorNotificationSystem from './components/ErrorNotificationSystem';
 
 // Import hooks
@@ -23,6 +24,7 @@ import { AppError, ErrorHandler } from './utils/errorHandling';
 // Import theme context
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { SafeAreaProvider } from './contexts/SafeAreaContext';
+import { AccessibilityProvider } from './contexts/AccessibilityContext';
 
 // Import PWA utilities
 import { setupPWAListeners, getDeviceInfo } from './utils/pwa';
@@ -158,7 +160,8 @@ const AppContent: React.FC = () => {
     >
       <ThemeTransition style={styles.container}>
         <AudioEffectsManager>
-          <GameLogicProvider>
+          <VoiceControlManager>
+            <GameLogicProvider>
             {(gameState) => {
             const {
               gamePhase,
@@ -274,6 +277,7 @@ const AppContent: React.FC = () => {
             );
           }}
         </GameLogicProvider>
+          </VoiceControlManager>
         </AudioEffectsManager>
       </ThemeTransition>
     </ErrorBoundary>
@@ -304,7 +308,9 @@ const App: React.FC = () => {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AppContent />
+        <AccessibilityProvider>
+          <AppContent />
+        </AccessibilityProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

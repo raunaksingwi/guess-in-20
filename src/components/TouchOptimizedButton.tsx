@@ -12,7 +12,9 @@ import {
   PanResponderGestureState,
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
+import { useAccessibility } from '../contexts/AccessibilityContext';
 import { debounce, throttle } from '../utils/touchUtils';
+import { touchAccessibility } from '../utils/accessibilityUtils';
 
 export type TouchFeedbackType = 'light' | 'medium' | 'heavy' | 'none';
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
@@ -80,6 +82,7 @@ const TouchOptimizedButton: React.FC<TouchOptimizedButtonProps> = ({
   onTouchEnd,
 }) => {
   const { theme } = useTheme();
+  const { settings: accessibilitySettings, getAccessibilityProps, announceToScreenReader } = useAccessibility();
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const opacityAnim = useRef(new Animated.Value(1)).current;
   const [isPressed, setIsPressed] = useState(false);
@@ -106,13 +109,18 @@ const TouchOptimizedButton: React.FC<TouchOptimizedButtonProps> = ({
     
     setLastPressTime(now);
     
-    // Trigger haptic feedback if enabled
-    if (hapticFeedback && 'vibrate' in navigator) {
+    // Trigger haptic feedback if enabled and allowed by accessibility settings
+    if (hapticFeedback && accessibilitySettings.hapticFeedback && 'vibrate' in navigator) {
       navigator.vibrate(getFeedbackIntensity(touchFeedback));
     }
     
+    // Announce button press to screen reader if needed
+    if (accessibilitySettings.announceChanges && !loading) {
+      announceToScreenReader(`${accessibilityLabel || title} activated`, 'polite');
+    }
+    
     debouncedPress();
-  }, [preventDoublePress, lastPressTime, debounceMs, hapticFeedback, touchFeedback, debouncedPress]);
+  }, [preventDoublePress, lastPressTime, debounceMs, hapticFeedback, accessibilitySettings.hapticFeedback, accessibilitySettings.announceChanges, touchFeedback, accessibilityLabel, title, loading, announceToScreenReader, debouncedPress]);
 
   // Get haptic feedback intensity
   const getFeedbackIntensity = (feedback: TouchFeedbackType): number => {
@@ -211,7 +219,7 @@ const TouchOptimizedButton: React.FC<TouchOptimizedButtonProps> = ({
     }
   };
 
-  const styles = createStyles(theme, variant, size, disabled, fullWidth, isPressed);
+  const styles = createStyles(theme, variant, size, disabled, fullWidth, isPressed, accessibilitySettings);
 
   const renderContent = () => {
     if (loading) {
@@ -262,14 +270,14 @@ const TouchOptimizedButton: React.FC<TouchOptimizedButtonProps> = ({
         onPressOut={handlePressOut}
         disabled={disabled || loading}
         activeOpacity={1} // We handle opacity with animations
-        accessible={true}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel || title}
-        accessibilityHint={accessibilityHint || `Tap to ${title.toLowerCase()}`}
-        accessibilityState={{
-          disabled: disabled || loading,
-          busy: loading,
-        }}
+        {...getAccessibilityProps('button', {
+          label: accessibilityLabel || title,
+          hint: accessibilityHint || `Tap to ${title.toLowerCase()}`,
+          state: {
+            disabled: disabled || loading,
+            busy: loading,
+          },
+        })}
       >
         {renderContent()}
       </TouchableOpacity>
@@ -283,10 +291,11 @@ const createStyles = (
   size: ButtonSize,
   disabled: boolean,
   fullWidth: boolean,
-  isPressed: boolean
+  isPressed: boolean,
+  accessibilitySettings: any
 ) => {
-  // Size configurations with guaranteed 44px minimum touch targets
-  const sizeConfig = {
+  // Size configurations with accessibility-aware touch targets
+  const baseSizeConfig = {
     sm: {
       paddingHorizontal: theme.spacing[4],
       paddingVertical: theme.spacing[2],
@@ -324,6 +333,21 @@ const createStyles = (
       minWidth: 60,
     },
   };
+
+  // Apply accessibility enhancements to size config
+  const sizeConfig = Object.fromEntries(
+    Object.entries(baseSizeConfig).map(([key, config]) => [
+      key,
+      {
+        ...config,
+        minHeight: touchAccessibility.getOptimalTouchTargetSize(config.minHeight, accessibilitySettings),
+        minWidth: touchAccessibility.getOptimalTouchTargetSize(config.minWidth, accessibilitySettings),
+        paddingHorizontal: touchAccessibility.getOptimalTouchTargetSpacing(config.paddingHorizontal, accessibilitySettings),
+        paddingVertical: touchAccessibility.getOptimalTouchTargetSpacing(config.paddingVertical, accessibilitySettings),
+        fontSize: accessibilitySettings.largeText ? config.fontSize * 1.25 : config.fontSize,
+      }
+    ])
+  );
 
   // Variant configurations
   const variantConfig = {

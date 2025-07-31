@@ -1,0 +1,411 @@
+/* Mobile-first accessibility styles */
+
+/* High contrast mode support */
+:root {
+  /* Default accessibility custom properties */
+  --accessibility-high-contrast: 0;
+  --accessibility-reduced-motion: 0;
+  --accessibility-large-text: 0;
+  --accessibility-large-touch-targets: 0;
+}
+
+/* High contrast mode styles */
+[data-high-contrast="true"] {
+  /* High contrast background colors */
+  --hc-bg-primary: #000000;
+  --hc-bg-secondary: #1a1a1a;
+  --hc-bg-tertiary: #2d2d2d;
+  --hc-bg-elevated: #1a1a1a;
+  --hc-bg-overlay: rgba(0, 0, 0, 0.95);
+  
+  /* High contrast text colors */
+  --hc-text-primary: #ffffff;
+  --hc-text-secondary: #e0e0e0;
+  --hc-text-tertiary: #b0b0b0;
+  --hc-text-inverse: #000000;
+  --hc-text-muted: #a0a0a0;
+  
+  /* High contrast border colors */
+  --hc-border-light: #404040;
+  --hc-border-default: #606060;
+  --hc-border-medium: #808080;
+  --hc-border-strong: #ffffff;
+  
+  /* High contrast interactive colors */
+  --hc-primary-50: #000033;
+  --hc-primary-100: #000066;
+  --hc-primary-200: #0000cc;
+  --hc-primary-500: #0066ff;
+  --hc-primary-600: #0080ff;
+  --hc-primary-700: #00aaff;
+  --hc-primary-900: #ffffff;
+  
+  /* High contrast semantic colors */
+  --hc-success-500: #00ff00;
+  --hc-success-600: #33ff33;
+  --hc-success-700: #66ff66;
+  
+  --hc-error-500: #ff0000;
+  --hc-error-600: #ff3333;
+  --hc-error-700: #ff6666;
+  
+  --hc-warning-500: #ffff00;
+  --hc-info-500: #00ffff;
+}
+
+/* Apply high contrast colors when enabled */
+[data-high-contrast="true"] * {
+  /* Override background colors */
+  background-color: var(--hc-bg-primary) !important;
+  
+  /* Override text colors */
+  color: var(--hc-text-primary) !important;
+  
+  /* Override border colors */
+  border-color: var(--hc-border-default) !important;
+}
+
+/* Specific high contrast overrides for interactive elements */
+[data-high-contrast="true"] button,
+[data-high-contrast="true"] [role="button"] {
+  background-color: var(--hc-primary-500) !important;
+  color: var(--hc-text-inverse) !important;
+  border: 2px solid var(--hc-border-strong) !important;
+  outline: none !important;
+}
+
+[data-high-contrast="true"] button:hover,
+[data-high-contrast="true"] [role="button"]:hover {
+  background-color: var(--hc-primary-600) !important;
+  border-color: var(--hc-text-primary) !important;
+}
+
+[data-high-contrast="true"] button:focus,
+[data-high-contrast="true"] [role="button"]:focus {
+  background-color: var(--hc-primary-700) !important;
+  outline: 3px solid var(--hc-text-primary) !important;
+  outline-offset: 2px !important;
+}
+
+[data-high-contrast="true"] button:disabled,
+[data-high-contrast="true"] [role="button"]:disabled {
+  background-color: var(--hc-bg-tertiary) !important;
+  color: var(--hc-text-muted) !important;
+  border-color: var(--hc-border-light) !important;
+}
+
+/* High contrast input fields */
+[data-high-contrast="true"] input,
+[data-high-contrast="true"] textarea,
+[data-high-contrast="true"] select {
+  background-color: var(--hc-bg-secondary) !important;
+  color: var(--hc-text-primary) !important;
+  border: 2px solid var(--hc-border-strong) !important;
+}
+
+[data-high-contrast="true"] input:focus,
+[data-high-contrast="true"] textarea:focus,
+[data-high-contrast="true"] select:focus {
+  background-color: var(--hc-bg-primary) !important;
+  outline: 3px solid var(--hc-primary-500) !important;
+  outline-offset: 2px !important;
+}
+
+/* High contrast links */
+[data-high-contrast="true"] a,
+[data-high-contrast="true"] [role="link"] {
+  color: var(--hc-primary-500) !important;
+  text-decoration: underline !important;
+}
+
+[data-high-contrast="true"] a:hover,
+[data-high-contrast="true"] [role="link"]:hover {
+  color: var(--hc-primary-600) !important;
+  text-decoration: none !important;
+}
+
+[data-high-contrast="true"] a:focus,
+[data-high-contrast="true"] [role="link"]:focus {
+  outline: 3px solid var(--hc-text-primary) !important;
+  outline-offset: 2px !important;
+}
+
+/* High contrast success/error states */
+[data-high-contrast="true"] .success,
+[data-high-contrast="true"] [data-state="success"] {
+  background-color: var(--hc-success-500) !important;
+  color: var(--hc-text-inverse) !important;
+  border-color: var(--hc-success-600) !important;
+}
+
+[data-high-contrast="true"] .error,
+[data-high-contrast="true"] [data-state="error"] {
+  background-color: var(--hc-error-500) !important;
+  color: var(--hc-text-inverse) !important;
+  border-color: var(--hc-error-600) !important;
+}
+
+[data-high-contrast="true"] .warning,
+[data-high-contrast="true"] [data-state="warning"] {
+  background-color: var(--hc-warning-500) !important;
+  color: var(--hc-text-inverse) !important;
+  border-color: var(--hc-warning-500) !important;
+}
+
+/* Reduced motion support */
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Respect system preference for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Large text support */
+[data-large-text="true"] {
+  font-size: 1.25em !important;
+  line-height: 1.6 !important;
+}
+
+[data-large-text="true"] h1 { font-size: 2.5em !important; }
+[data-large-text="true"] h2 { font-size: 2.25em !important; }
+[data-large-text="true"] h3 { font-size: 2em !important; }
+[data-large-text="true"] h4 { font-size: 1.75em !important; }
+[data-large-text="true"] h5 { font-size: 1.5em !important; }
+[data-large-text="true"] h6 { font-size: 1.25em !important; }
+
+[data-large-text="true"] button,
+[data-large-text="true"] [role="button"] {
+  font-size: 1.125em !important;
+  padding: 0.75em 1.5em !important;
+}
+
+[data-large-text="true"] input,
+[data-large-text="true"] textarea,
+[data-large-text="true"] select {
+  font-size: 1.125em !important;
+  padding: 0.75em !important;
+}
+
+/* Large touch targets support */
+[data-large-touch-targets="true"] button,
+[data-large-touch-targets="true"] [role="button"],
+[data-large-touch-targets="true"] a,
+[data-large-touch-targets="true"] [role="link"],
+[data-large-touch-targets="true"] input,
+[data-large-touch-targets="true"] textarea,
+[data-large-touch-targets="true"] select {
+  min-height: 56px !important;
+  min-width: 56px !important;
+  padding: 12px 16px !important;
+  margin: 6px !important;
+}
+
+/* Enhanced focus indicators */
+[data-focus-visible="true"] *:focus {
+  outline: 3px solid #0066ff !important;
+  outline-offset: 2px !important;
+  border-radius: 4px !important;
+}
+
+[data-high-contrast="true"][data-focus-visible="true"] *:focus {
+  outline: 3px solid var(--hc-text-primary) !important;
+  outline-offset: 2px !important;
+}
+
+/* Skip to content link */
+.skip-to-content {
+  position: absolute !important;
+  top: -40px !important;
+  left: 6px !important;
+  background: #000 !important;
+  color: #fff !important;
+  padding: 8px !important;
+  text-decoration: none !important;
+  border-radius: 4px !important;
+  z-index: 1000 !important;
+  transition: top 0.3s !important;
+  font-size: 14px !important;
+  font-weight: bold !important;
+}
+
+.skip-to-content:focus {
+  top: 6px !important;
+  outline: 3px solid #fff !important;
+  outline-offset: 2px !important;
+}
+
+/* Screen reader only content */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Live region for screen reader announcements */
+#accessibility-live-region {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+}
+
+/* Mobile-specific accessibility enhancements */
+@media (max-width: 768px) {
+  /* Larger touch targets on mobile */
+  button,
+  [role="button"],
+  a,
+  [role="link"],
+  input,
+  textarea,
+  select {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 12px 16px;
+  }
+  
+  /* Better spacing on mobile */
+  [data-large-touch-targets="true"] button,
+  [data-large-touch-targets="true"] [role="button"],
+  [data-large-touch-targets="true"] a,
+  [data-large-touch-targets="true"] [role="link"] {
+    margin: 8px 4px;
+  }
+  
+  /* Enhanced focus indicators for mobile */
+  *:focus {
+    outline-width: 4px !important;
+    outline-offset: 3px !important;
+  }
+}
+
+/* iOS-specific accessibility enhancements */
+@supports (-webkit-touch-callout: none) {
+  /* VoiceOver optimizations */
+  button,
+  [role="button"] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+  }
+  
+  /* Better focus indicators for iOS */
+  *:focus {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Android-specific accessibility enhancements */
+@media (max-width: 768px) and (orientation: portrait) {
+  /* TalkBack optimizations */
+  [data-large-touch-targets="true"] button,
+  [data-large-touch-targets="true"] [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+  }
+}
+
+/* High contrast media query support */
+@media (prefers-contrast: high) {
+  :root {
+    --accessibility-high-contrast: 1;
+  }
+  
+  /* Apply high contrast styles automatically */
+  * {
+    border-width: 2px !important;
+  }
+  
+  button,
+  [role="button"] {
+    border: 2px solid currentColor !important;
+  }
+  
+  input,
+  textarea,
+  select {
+    border: 2px solid currentColor !important;
+  }
+}
+
+/* Forced colors mode support (Windows High Contrast) */
+@media (forced-colors: active) {
+  * {
+    background-color: Canvas !important;
+    color: CanvasText !important;
+    border-color: CanvasText !important;
+  }
+  
+  button,
+  [role="button"] {
+    background-color: ButtonFace !important;
+    color: ButtonText !important;
+    border-color: ButtonText !important;
+  }
+  
+  button:hover,
+  [role="button"]:hover {
+    background-color: Highlight !important;
+    color: HighlightText !important;
+  }
+  
+  button:focus,
+  [role="button"]:focus {
+    outline: 2px solid Highlight !important;
+  }
+  
+  a,
+  [role="link"] {
+    color: LinkText !important;
+  }
+  
+  a:visited,
+  [role="link"]:visited {
+    color: VisitedText !important;
+  }
+}
+
+/* Print accessibility */
+@media print {
+  /* Ensure good contrast in print */
+  * {
+    background: white !important;
+    color: black !important;
+  }
+  
+  /* Show URLs for links */
+  a[href]:after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+    color: #666;
+  }
+  
+  /* Hide interactive elements that don't work in print */
+  button,
+  [role="button"],
+  input,
+  textarea,
+  select {
+    display: none !important;
+  }
+}

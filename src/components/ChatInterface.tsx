@@ -16,7 +16,9 @@ import AudioManager from './AudioManager';
 import { useAudioEffects } from '../hooks/useAudioEffects';
 import { useResponsive } from '../hooks/useResponsive';
 import { useKeyboardHandler } from '../hooks/useKeyboardHandler';
+import { useAccessibility } from '../contexts/AccessibilityContext';
 import { touchableStyles, accessibilityHelpers, debounce, touchFeedback } from '../utils/touchUtils';
+import { screenReaderAnnouncements, mobileScreenReader } from '../utils/accessibilityUtils';
 import { useMomentumScrolling } from '../utils/momentumScrolling';
 import {
   createFadeAnimation,
@@ -66,6 +68,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const { deviceType, responsiveSpacing, responsiveFontSize, wp } = useResponsive();
   const { keyboardVisible, keyboardHeight } = useKeyboardHandler();
   const { theme } = useTheme();
+  const { settings: accessibilitySettings, getAccessibilityProps, announceToScreenReader } = useAccessibility();
 
   // Enhanced momentum scrolling
   const { scrollViewRef, scrollManager, scrollViewProps } = useMomentumScrolling({
@@ -165,14 +168,26 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
       if (latestEntry.response && latestEntry.response !== latestAIResponse) {
         setLatestAIResponse(latestEntry.response);
 
+        // Announce new response to screen reader
+        if (accessibilitySettings.announceChanges) {
+          const optimizedResponse = mobileScreenReader.optimizeContent(latestEntry.response);
+          announceToScreenReader(`AI response: ${optimizedResponse}`, 'polite');
+        }
+
         // Play audio effects based on response content
         const response = latestEntry.response.toLowerCase();
         if (latestEntry.type === 'guess') {
           // Handle guess responses
           if (latestEntry.isCorrect) {
             playEffect('correct_guess');
+            if (accessibilitySettings.announceChanges) {
+              announceToScreenReader('Correct guess!', 'assertive');
+            }
           } else {
             playEffect('incorrect_guess');
+            if (accessibilitySettings.announceChanges) {
+              announceToScreenReader('Incorrect guess, try again', 'polite');
+            }
           }
         } else {
           // Handle yes/no responses for questions
@@ -184,15 +199,22 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
         }
       }
     }
-  }, [entries, latestAIResponse, playEffect]);
+  }, [entries, latestAIResponse, playEffect, accessibilitySettings.announceChanges, announceToScreenReader]);
 
   const handleSubmit = debounce(() => {
     if (message.trim() && !disabled) {
       // Animate button press
       createButtonPressAnimation(sendButtonScale).start();
 
-      // Enhanced haptic feedback
-      touchFeedback.smartTrigger('buttonPress');
+      // Enhanced haptic feedback (respecting accessibility settings)
+      if (accessibilitySettings.hapticFeedback) {
+        touchFeedback.smartTrigger('buttonPress');
+      }
+      
+      // Announce message sent to screen reader
+      if (accessibilitySettings.announceChanges) {
+        announceToScreenReader(`Message sent: ${mobileScreenReader.optimizeContent(message.trim())}`, 'polite');
+      }
       
       playEffect('message_sent');
       onSubmitMessage(message.trim());
@@ -362,10 +384,13 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
                     onPressOut={handleVoicePressOut}
                     disabled={disabled || questionsUsed >= maxQuestions}
                     activeOpacity={0.6}
-                    {...accessibilityHelpers.button(
-                      'Voice input',
-                      'Hold to speak your question or guess'
-                    )}
+                    {...getAccessibilityProps('button', {
+                      label: 'Voice input',
+                      hint: 'Hold to speak your question or guess',
+                      state: {
+                        disabled: disabled || questionsUsed >= maxQuestions,
+                      },
+                    })}
                   >
                     <MicIcon 
                       size={20} 
@@ -384,10 +409,13 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
                     onPress={handleSubmit}
                     disabled={!message.trim() || disabled || questionsUsed >= maxQuestions}
                     activeOpacity={0.6}
-                    {...accessibilityHelpers.button(
-                      'Send message',
-                      'Send your question or guess'
-                    )}
+                    {...getAccessibilityProps('button', {
+                      label: 'Send message',
+                      hint: 'Send your question or guess',
+                      state: {
+                        disabled: !message.trim() || disabled || questionsUsed >= maxQuestions,
+                      },
+                    })}
                   >
                     <ChevronRightIcon 
                       size={18} 

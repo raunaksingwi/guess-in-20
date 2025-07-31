@@ -2,6 +2,9 @@ import React from 'react';
 import { AppRegistry } from 'react-native';
 import App from './App';
 
+// Import accessibility styles
+import './styles/accessibility.css';
+
 // Register the app
 AppRegistry.registerComponent('GuessIn20', () => App);
 

@@ -9,7 +9,9 @@ import {
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { theme, text, spacing } from '../styles';
 import { useResponsive } from '../hooks/useResponsive';
+import { useAccessibility } from '../contexts/AccessibilityContext';
 import { touchableStyles, accessibilityHelpers, touchFeedback } from '../utils/touchUtils';
+import { voiceControl, screenReaderAnnouncements } from '../utils/accessibilityUtils';
 import { usePressAndHoldGesture, pressAndHoldUtils } from '../utils/pressAndHoldGesture';
 import { MicIcon } from '../components/icons';
 import { 
@@ -50,6 +52,7 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
   const { startAnimation, stopAllAnimations, cleanup } = useOptimizedAnimations();
   const buttonRef = React.useRef<View>(null);
   const { deviceType, responsiveSpacing } = useResponsive();
+  const { settings: accessibilitySettings, getAccessibilityProps, announceToScreenReader } = useAccessibility();
 
   // Enhanced press-and-hold gesture for voice input
   const { gestureHandlers, isHolding, holdProgress } = usePressAndHoldGesture(
@@ -82,11 +85,16 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
       // Only send transcript when recognition has stopped and we have a result
       const transcript = state.transcript.trim();
       if (transcript) {
+        // Announce transcript to screen reader
+        if (accessibilitySettings.announceChanges) {
+          announceToScreenReader(`Voice input recognized: ${transcript}`, 'polite');
+        }
+        
         onTranscript(transcript);
         resetTranscript();
       }
     }
-  }, [state.transcript, state.isListening, speechIsHolding, onTranscript, resetTranscript]);
+  }, [state.transcript, state.isListening, speechIsHolding, onTranscript, resetTranscript, accessibilitySettings.announceChanges, announceToScreenReader]);
 
   // Optimized animation for microphone button when listening
   useEffect(() => {
@@ -295,10 +303,14 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
             {...gestureHandlers}
             disabled={disabled}
             activeOpacity={0.9}
-            {...accessibilityHelpers.button(
-              state.isListening ? 'Recording voice input' : 'Hold to speak',
-              'Hold down to record your voice input, release to send'
-            )}
+            {...getAccessibilityProps('button', {
+              label: state.isListening ? 'Recording voice input' : 'Hold to speak',
+              hint: 'Hold down to record your voice input, release to send',
+              state: {
+                disabled: disabled,
+                busy: state.isListening,
+              },
+            })}
           >
             <Animated.View
               style={[

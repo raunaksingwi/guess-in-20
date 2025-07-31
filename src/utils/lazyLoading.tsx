@@ -3,13 +3,13 @@ import React, { Suspense, lazy, ComponentType } from 'react';
 // Lazy loading utilities for improved mobile performance
 
 // Generic lazy loading wrapper with error boundary
-export const createLazyComponent = <T extends ComponentType<any>>(
-  importFunc: () => Promise<{ default: T }>,
+export const createLazyComponent = (
+  importFunc: () => Promise<{ default: ComponentType<any> }>,
   fallback?: React.ComponentType
 ) => {
   const LazyComponent = lazy(importFunc);
   
-  const WrappedComponent = (props: React.ComponentProps<T>) => {
+  const WrappedComponent = (props: any) => {
     const FallbackComponent = fallback || DefaultLoadingFallback;
     
     return (
