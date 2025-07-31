@@ -282,6 +282,18 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </View>
           </View>
         )}
+
+        {/* Hint - show if available */}
+        {entry.hint && (
+          <View style={styles.hintWrapper}>
+            <View style={styles.hintBubble}>
+              <View style={styles.hintIconContainer}>
+                <LightbulbIcon size={14} color={theme.colors.warning[600]} />
+              </View>
+              <Text style={styles.hintText}>{entry.hint}</Text>
+            </View>
+          </View>
+        )}
       </Animated.View>
     );
   };
@@ -377,6 +389,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   <TouchableOpacity
                     style={[
                       styles.modernInputButton,
+                      styles.voiceButtonWeb,
                       (isVoiceHolding || speechState.isListening) && styles.modernInputButtonActive,
                       (disabled || questionsUsed >= maxQuestions) && styles.modernInputButtonDisabled,
                     ]}
@@ -427,22 +440,6 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </View>
           </View>
 
-        {/* Voice Input Status - show when listening */}
-        {enableVoiceInput && (speechState.isListening || isVoiceHolding) && (
-          <View style={styles.voiceStatusContainer}>
-            <View style={styles.voiceStatusRow}>
-              <View style={styles.voiceStatusDot} />
-              <Text style={styles.voiceStatusText}>
-                {speechState.isListening ? 'Listening... Release to send' : 'Starting...'}
-              </Text>
-            </View>
-            {speechState.transcript && (
-              <Text style={styles.voiceTranscriptPreview}>
-                "{speechState.transcript}"
-              </Text>
-            )}
-          </View>
-        )}
 
         {/* Question Counter */}
         <View style={styles.modernCounterContainer}>
@@ -749,6 +746,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   modernInputButtonDisabled: {
     opacity: 0.3,
   },
+
+  // Web-specific voice button styling
+  voiceButtonWeb: {
+    // Prevent context menu on long press
+    userSelect: 'none',
+    webkitUserSelect: 'none',
+    webkitTouchCallout: 'none',
+    webkitTapHighlightColor: 'transparent',
+    // Prevent focus outline
+    outline: 'none',
+    // Prevent text selection
+    MozUserSelect: 'none',
+    msUserSelect: 'none',
+  },
   
   modernInputButtonIcon: {
     fontSize: 16,
@@ -803,51 +814,45 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.colors.text.muted,
   },
   
-  // Voice Status Indicator
-  voiceStatusContainer: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: theme.spacing[2],
-    marginTop: theme.spacing[1],
-    marginBottom: theme.spacing[1],
-  },
-  
-  voiceStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  
-  voiceStatusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: theme.colors.error[500],
-    marginRight: theme.spacing[2],
-  },
-  
-  voiceStatusText: {
-    fontSize: theme.typography.fontSizes.sm,
-    fontFamily: theme.typography.fontFamily,
-    fontWeight: theme.typography.fontWeights.medium,
-    color: theme.colors.text.primary,
-  },
-  
-  voiceTranscriptPreview: {
-    fontSize: theme.typography.fontSizes.sm,
-    fontFamily: theme.typography.fontFamily,
-    fontWeight: theme.typography.fontWeights.normal,
-    color: theme.colors.text.secondary,
-    fontStyle: 'italic',
-    marginTop: theme.spacing[1],
-    textAlign: 'center',
-  },
 
   // Modern Counter
   modernCounterContainer: {
     alignItems: 'center',
     marginTop: theme.spacing[2],
+  },
+
+  // Hint Styles
+  hintWrapper: {
+    alignItems: 'flex-start',
+    paddingHorizontal: theme.spacing[4],
+    marginTop: theme.spacing[2],
+  },
+  
+  hintBubble: {
+    backgroundColor: theme.colors.warning[50],
+    borderRadius: theme.borderRadius.lg,
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
+    maxWidth: '80%',
+    borderWidth: 1,
+    borderColor: theme.colors.warning[200],
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing[2],
+  },
+  
+  hintIconContainer: {
+    flexShrink: 0,
+    marginTop: 2,
+  },
+  
+  hintText: {
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: theme.typography.fontWeights.medium,
+    color: theme.colors.warning[700],
+    lineHeight: theme.typography.lineHeights.normal * theme.typography.fontSizes.sm,
+    flex: 1,
   },
 
 });

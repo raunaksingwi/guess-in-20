@@ -5,6 +5,7 @@ interface LLMGameResponse {
   content: string;
   isCorrect?: boolean;
   selectedItem?: string;
+  hint?: string;
 }
 
 interface BackendRequestData {
@@ -18,6 +19,7 @@ interface BackendResponse {
   type: 'answer' | 'clarification' | 'item_selection' | 'guess_evaluation';
   isCorrect?: boolean;
   selectedItem?: string;
+  hint?: string;
 }
 
 export class LLMGameService {

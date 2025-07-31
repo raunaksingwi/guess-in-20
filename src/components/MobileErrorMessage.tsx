@@ -10,6 +10,8 @@ import {
 import { useTheme } from '../contexts/ThemeContext';
 import { useResponsive } from '../hooks/useResponsive';
 import { useSafeArea } from '../contexts/SafeAreaContext';
+import { useNetworkConnectivity } from '../utils/networkConnectivity';
+import { useMobileRetry } from '../utils/mobileRetryMechanism';
 import { touchableStyles, accessibilityHelpers, touchFeedback } from '../utils/touchUtils';
 import { AppError, ErrorSeverity, ErrorType } from '../utils/errorHandling';
 import { AlertCircleIcon, CheckCircleIcon, RefreshIcon } from './icons';
@@ -45,6 +47,8 @@ const MobileErrorMessage: React.FC<MobileErrorMessageProps> = ({
   const { theme } = useTheme();
   const { deviceType } = useResponsive();
   const { insets } = useSafeArea();
+  const { isOnline, connectionType, getConnectionQuality } = useNetworkConnectivity();
+  const { isRetryable, getRecommendedDelay } = useMobileRetry();
 
   // Animation values
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -156,6 +160,41 @@ const MobileErrorMessage: React.FC<MobileErrorMessageProps> = ({
     }
   };
 
+  const getConnectionStatusText = () => {
+    if (!isOnline) return 'Offline';
+    
+    const quality = getConnectionQuality();
+    const type = connectionType !== 'unknown' ? connectionType : '';
+    
+    switch (quality) {
+      case 'excellent':
+        return `${type} - Excellent`.trim();
+      case 'good':
+        return `${type} - Good`.trim();
+      case 'fair':
+        return `${type} - Fair`.trim();
+      case 'poor':
+        return `${type} - Poor`.trim();
+      default:
+        return type || 'Connected';
+    }
+  };
+
+  const renderNetworkStatus = () => {
+    if (error.type !== ErrorType.NETWORK) return null;
+
+    return (
+      <View style={styles.networkStatus}>
+        <View style={[styles.networkIndicator, { 
+          backgroundColor: isOnline ? theme.colors.success[500] : theme.colors.error[500] 
+        }]} />
+        <Text style={styles.networkStatusText}>
+          {getConnectionStatusText()}
+        </Text>
+      </View>
+    );
+  };
+
   const getTransform = () => {
     switch (variant) {
       case 'toast':
@@ -177,9 +216,12 @@ const MobileErrorMessage: React.FC<MobileErrorMessageProps> = ({
   const renderCompactError = () => (
     <View style={styles.compactContent}>
       <Text style={styles.compactIcon}>{getErrorIcon()}</Text>
-      <Text style={styles.compactMessage} numberOfLines={1}>
-        {error.userMessage}
-      </Text>
+      <View style={styles.compactTextContainer}>
+        <Text style={styles.compactMessage} numberOfLines={1}>
+          {error.userMessage}
+        </Text>
+        {renderNetworkStatus()}
+      </View>
       {onDismiss && (
         <TouchableOpacity
           style={styles.compactDismiss}
@@ -205,6 +247,7 @@ const MobileErrorMessage: React.FC<MobileErrorMessageProps> = ({
           <Text style={styles.errorTimestamp}>
             {new Date(error.timestamp).toLocaleTimeString()}
           </Text>
+          {renderNetworkStatus()}
         </View>
         {onDismiss && (
           <TouchableOpacity
@@ -408,12 +451,15 @@ const createStyles = (
       fontSize: 16,
       marginRight: theme.spacing[3],
     },
-    compactMessage: {
+    compactTextContainer: {
       flex: 1,
+    },
+    compactMessage: {
       fontFamily: theme.typography.fontFamily,
       fontSize: theme.typography.fontSizes.sm,
       fontWeight: theme.typography.fontWeights.medium,
       color: errorColor,
+      marginBottom: theme.spacing[1],
     },
     compactDismiss: {
       width: 32,
@@ -530,6 +576,24 @@ const createStyles = (
       fontSize: theme.typography.fontSizes.sm,
       fontWeight: theme.typography.fontWeights.semibold,
       color: errorColor,
+    },
+
+    // Network status
+    networkStatus: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: theme.spacing[1],
+    },
+    networkIndicator: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      marginRight: theme.spacing[2],
+    },
+    networkStatusText: {
+      fontFamily: theme.typography.fontFamily,
+      fontSize: theme.typography.fontSizes.xs,
+      color: theme.colors.text.secondary,
     },
   });
 };

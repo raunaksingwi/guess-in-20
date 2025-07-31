@@ -18,6 +18,8 @@ export { default as KeyboardAwareContainer, KeyboardAwareInput } from './Keyboar
 export { default as MobileModal } from './MobileModal';
 export { default as MobileLoadingState } from './MobileLoadingState';
 export { default as MobileErrorMessage } from './MobileErrorMessage';
+export { default as MobileErrorDisplay } from './MobileErrorDisplay';
+export { default as MobileErrorRecoverySystem } from './MobileErrorRecoverySystem';
 export { default as MobileTextInput } from './MobileTextInput';
 export { default as MobileButton } from './MobileButton';
 
@@ -35,5 +37,6 @@ export type { KeyboardAwareContainerProps, KeyboardAwareInputProps } from './Key
 export type { MobileModalVariant, MobileModalSize } from './MobileModal';
 export type { LoadingVariant, LoadingSize } from './MobileLoadingState';
 export type { ErrorVariant, ErrorPosition } from './MobileErrorMessage';
+export type { MobileErrorVariant, MobileErrorPosition } from './MobileErrorDisplay';
 export type { InputVariant, InputSize, KeyboardType } from './MobileTextInput';
 export type { MobileButtonVariant, MobileButtonSize, MobileButtonShape, TouchFeedbackType as MobileTouchFeedbackType } from './MobileButton';

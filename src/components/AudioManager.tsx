@@ -1,14 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
-  TouchableOpacity,
   StyleSheet,
-  Animated,
 } from 'react-native';
 import { useTextToSpeech } from '../hooks/useTextToSpeech';
-import { text, spacing } from '../styles';
-import { SpeakerIcon, SpeakerOffIcon } from '../components/icons';
+import { text } from '../styles';
 import { useTheme } from '../contexts/ThemeContext';
 
 interface AudioManagerProps {
@@ -23,17 +20,9 @@ const AudioManager: React.FC<AudioManagerProps> = ({
   onSpeakingStateChange,
 }) => {
   const { theme } = useTheme();
-  const [pulseAnim] = useState(new Animated.Value(1));
-  const [glowAnim] = useState(new Animated.Value(0));
 
   const {
     state,
-    settings,
-    speak,
-    stop,
-    pause,
-    resume,
-    updateSettings,
     speakAIResponse,
   } = useTextToSpeech();
 
@@ -49,64 +38,6 @@ const AudioManager: React.FC<AudioManagerProps> = ({
     onSpeakingStateChange?.(state.isSpeaking);
   }, [state.isSpeaking, onSpeakingStateChange]);
 
-  // Animate speaking indicator
-  useEffect(() => {
-    if (state.isSpeaking) {
-      const pulseAnimation = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.3,
-            duration: 800,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 800,
-            useNativeDriver: true,
-          }),
-        ])
-      );
-
-      const glowAnimation = Animated.loop(
-        Animated.sequence([
-          Animated.timing(glowAnim, {
-            toValue: 0.8,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(glowAnim, {
-            toValue: 0,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-        ])
-      );
-
-      pulseAnimation.start();
-      glowAnimation.start();
-
-      return () => {
-        pulseAnimation.stop();
-        glowAnimation.stop();
-      };
-    } else {
-      pulseAnim.setValue(1);
-      glowAnim.setValue(0);
-    }
-  }, [state.isSpeaking, pulseAnim, glowAnim]);
-
-
-  const handleSpeakingControl = () => {
-    if (state.isSpeaking) {
-      if (state.isPaused) {
-        resume();
-      } else {
-        pause();
-      }
-    } else {
-      stop();
-    }
-  };
 
   const styles = createStyles(theme);
 
@@ -123,92 +54,6 @@ const AudioManager: React.FC<AudioManagerProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Audio Controls */}
-      <View style={styles.controlsContainer}>
-        {/* Speaking Status Indicator */}
-        {(state.isSpeaking || state.currentText) && (
-          <View style={styles.statusContainer}>
-            <View style={styles.indicatorContainer}>
-              <Animated.View
-                style={[
-                  styles.speakingGlow,
-                  { opacity: glowAnim }
-                ]}
-              />
-              <Animated.View
-                style={[
-                  styles.speakingIndicator,
-                  {
-                    transform: [{ scale: pulseAnim }],
-                    backgroundColor: state.isSpeaking
-                      ? theme.colors.success[500]
-                      : theme.colors.neutral[500]
-                  }
-                ]}
-              />
-            </View>
-            <View style={styles.statusInfo}>
-              <Text style={[text.xs, styles.statusText]}>
-                {state.isSpeaking
-                  ? (state.isPaused ? 'Paused' : 'Speaking...')
-                  : 'Ready to speak'
-                }
-              </Text>
-              {state.currentText && (
-                <Text style={[text.xs, styles.currentText]} numberOfLines={1}>
-                  {state.currentText}
-                </Text>
-              )}
-            </View>
-          </View>
-        )}
-
-        {/* Control Buttons */}
-        <View style={styles.buttonContainer}>
-          {/* Speaking Control Button */}
-          {state.isSpeaking && (
-            <TouchableOpacity
-              style={[styles.controlButton, styles.speakingControlButton]}
-              onPress={handleSpeakingControl}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.controlButtonText}>
-                {state.isPaused ? '▶️' : '⏸️'}
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Stop Button */}
-          {(state.isSpeaking || state.currentText) && (
-            <TouchableOpacity
-              style={[styles.controlButton, styles.stopButton]}
-              onPress={stop}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.controlButtonText}>⏹️</Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Auto-speak Toggle */}
-          <TouchableOpacity
-            style={[
-              styles.controlButton,
-              styles.autoSpeakButton,
-              settings.autoSpeak && styles.autoSpeakButtonActive
-            ]}
-            onPress={() => updateSettings({ autoSpeak: !settings.autoSpeak })}
-            activeOpacity={0.7}
-          >
-            {settings.autoSpeak ? (
-              <SpeakerIcon size={18} color={theme.colors.primary[600]} />
-            ) : (
-              <SpeakerOffIcon size={18} color={theme.colors.text.secondary} />
-            )}
-          </TouchableOpacity>
-
-        </View>
-      </View>
-
       {/* Error Display */}
       {state.error && (
         <View style={styles.errorContainer}>
@@ -218,7 +63,6 @@ const AudioManager: React.FC<AudioManagerProps> = ({
 
       {/* Main Content */}
       {children}
-
     </View>
   );
 };
@@ -243,92 +87,6 @@ const createStyles = (theme: any) => StyleSheet.create({
     margin: theme.spacing[2],
   },
 
-  // Controls
-  controlsContainer: {
-    backgroundColor: theme.colors.background.primary,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border.light,
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[2],
-    ...theme.shadows.sm,
-  },
-
-  // Status
-  statusContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: theme.spacing[2],
-  },
-  indicatorContainer: {
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  speakingGlow: {
-    position: 'absolute',
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: theme.colors.success[200],
-  },
-  speakingIndicator: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: theme.spacing[2],
-  },
-  statusInfo: {
-    flex: 1,
-  },
-  statusText: {
-    color: theme.colors.text.secondary,
-    fontWeight: theme.typography.fontWeights.medium,
-  },
-  currentText: {
-    color: theme.colors.text.tertiary,
-    marginTop: 1,
-  },
-
-  // Buttons
-  buttonContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing[2],
-  },
-  controlButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: theme.colors.neutral[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border.medium,
-  },
-  controlButtonText: {
-    fontSize: 14,
-  },
-  controlButtonTextActive: {
-    // Active state styling handled by button background
-  },
-
-  // Specific button styles
-  speakingControlButton: {
-    backgroundColor: theme.colors.primary[100],
-    borderColor: theme.colors.primary[200],
-  },
-  stopButton: {
-    backgroundColor: theme.colors.error[100],
-    borderColor: theme.colors.error[300],
-  },
-  autoSpeakButton: {
-    backgroundColor: theme.colors.neutral[100],
-    borderColor: theme.colors.border.medium,
-  },
-  autoSpeakButtonActive: {
-    backgroundColor: theme.colors.success[100],
-    borderColor: theme.colors.success[200],
-  },
 
   // Error
   errorContainer: {

@@ -15,7 +15,7 @@ import {
 } from './browserCompatibility';
 
 // Visual Viewport API fallback
-export class VisualViewportFallback {
+class VisualViewportFallback {
   private static listeners: Array<(event: any) => void> = [];
   private static currentHeight: number = 0;
   private static currentWidth: number = 0;
@@ -93,7 +93,7 @@ export class VisualViewportFallback {
 }
 
 // Touch events fallback for older browsers
-export class TouchEventsFallback {
+class TouchEventsFallback {
   static addTouchEventListeners(element: HTMLElement, handlers: {
     onTouchStart?: (event: TouchEvent | MouseEvent) => void;
     onTouchMove?: (event: TouchEvent | MouseEvent) => void;
@@ -139,7 +139,7 @@ export class TouchEventsFallback {
 }
 
 // Local Storage fallback
-export class LocalStorageFallback {
+class LocalStorageFallback {
   private static memoryStorage: Map<string, string> = new Map();
 
   static getItem(key: string): string | null {
@@ -214,7 +214,7 @@ export class LocalStorageFallback {
 }
 
 // CSS Custom Properties fallback
-export class CSSCustomPropertiesFallback {
+class CSSCustomPropertiesFallback {
   private static fallbackValues: Map<string, string> = new Map();
 
   static setProperty(property: string, value: string, element?: HTMLElement): void {
@@ -262,7 +262,7 @@ export class CSSCustomPropertiesFallback {
 }
 
 // Dynamic Viewport Units fallback
-export class DynamicViewportFallback {
+class DynamicViewportFallback {
   private static isInitialized = false;
   private static currentVH = 0;
   private static currentVW = 0;
@@ -301,7 +301,7 @@ export class DynamicViewportFallback {
 }
 
 // Safari iOS specific fixes
-export class SafariIOSFixes {
+class SafariIOSFixes {
   static applyViewportFix(): void {
     if (!isIOS() || !isSafari()) {
       return;
@@ -377,7 +377,7 @@ export class SafariIOSFixes {
 }
 
 // Click delay fix for older mobile browsers
-export class ClickDelayFix {
+class ClickDelayFix {
   static initialize(): void {
     const quirks = getMobileBrowserQuirks();
     

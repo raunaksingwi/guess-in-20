@@ -78,7 +78,8 @@ export const useGameLogic = () => {
             return {
               ...entry,
               response: llmResponse.content,
-              questionNumber: undefined // No question number for clarifications
+              questionNumber: undefined, // No question number for clarifications
+              hint: llmResponse.hint
             };
           } else if (llmResponse.type === 'guess_evaluation') {
             // Update as guess
@@ -87,7 +88,8 @@ export const useGameLogic = () => {
               type: 'guess' as const,
               response: llmResponse.content,
               isCorrect: llmResponse.isCorrect,
-              questionNumber: newQuestionCount
+              questionNumber: newQuestionCount,
+              hint: llmResponse.hint
             };
 
             if (llmResponse.isCorrect) {
@@ -106,7 +108,8 @@ export const useGameLogic = () => {
             const updatedEntry = {
               ...entry,
               response: llmResponse.content,
-              questionNumber: newQuestionCount
+              questionNumber: newQuestionCount,
+              hint: llmResponse.hint
             };
 
             // Check if game should end due to question limit

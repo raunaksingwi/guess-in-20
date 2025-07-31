@@ -5,6 +5,7 @@ export interface GameEntry {
   response: string;
   questionNumber?: number;
   isCorrect?: boolean;
+  hint?: string;
 }
 
 export type GamePhase = 'intro' | 'waiting' | 'playing' | 'won' | 'lost' | 'gave_up';
