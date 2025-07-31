@@ -1,9 +1,11 @@
 // Keyboard detection utilities for mobile optimization
+import { getFeatureSupport, getMobileBrowserQuirks } from './browserCompatibility';
+import { VisualViewportFallback } from './mobileFallbacks';
 
 export interface KeyboardDetectionResult {
   isVisible: boolean;
   height: number;
-  method: 'visualViewport' | 'windowResize' | 'inputFocus' | 'none';
+  method: 'visualViewport' | 'windowResize' | 'inputFocus' | 'fallback' | 'none';
 }
 
 export interface KeyboardDetectionOptions {
@@ -30,21 +32,36 @@ export class KeyboardDetectionUtils {
     }
   }
 
-  // Detect keyboard using Visual Viewport API
+  // Detect keyboard using Visual Viewport API or fallback
   static detectViaVisualViewport(): KeyboardDetectionResult | null {
-    if (typeof window === 'undefined' || !('visualViewport' in window) || !window.visualViewport) {
+    const featureSupport = getFeatureSupport();
+    
+    if (typeof window === 'undefined') {
       return null;
     }
 
-    const visualViewport = window.visualViewport as any;
-    const keyboardHeight = window.innerHeight - visualViewport.height;
-    const isVisible = keyboardHeight > 150; // 150px threshold
+    if (featureSupport.visualViewport && window.visualViewport) {
+      const visualViewport = window.visualViewport as any;
+      const keyboardHeight = window.innerHeight - visualViewport.height;
+      const isVisible = keyboardHeight > 150; // 150px threshold
 
-    return {
-      isVisible,
-      height: isVisible ? keyboardHeight : 0,
-      method: 'visualViewport',
-    };
+      return {
+        isVisible,
+        height: isVisible ? keyboardHeight : 0,
+        method: 'visualViewport',
+      };
+    } else {
+      // Use fallback for older browsers
+      const fallbackHeight = VisualViewportFallback.height;
+      const keyboardHeight = window.innerHeight - fallbackHeight;
+      const isVisible = keyboardHeight > 150;
+
+      return {
+        isVisible,
+        height: isVisible ? keyboardHeight : 0,
+        method: 'fallback',
+      };
+    }
   }
 
   // Detect keyboard using window resize
@@ -171,18 +188,25 @@ export class KeyboardDetectionUtils {
       return () => {};
     }
 
+    const featureSupport = getFeatureSupport();
     const handleDetection = () => {
       const result = this.detectKeyboard();
       callback(result);
     };
 
-    // Visual Viewport API listener
+    // Visual Viewport API listener or fallback
     let visualViewportCleanup: (() => void) | null = null;
-    if ('visualViewport' in window && window.visualViewport) {
+    if (featureSupport.visualViewport && window.visualViewport) {
       const visualViewport = window.visualViewport as any;
       visualViewport.addEventListener('resize', handleDetection);
       visualViewportCleanup = () => {
         visualViewport.removeEventListener('resize', handleDetection);
+      };
+    } else {
+      // Use fallback for older browsers
+      VisualViewportFallback.addEventListener('resize', handleDetection);
+      visualViewportCleanup = () => {
+        VisualViewportFallback.removeEventListener('resize', handleDetection);
       };
     }
 

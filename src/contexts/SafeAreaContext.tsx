@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { getBrowserInfo, getFeatureSupport, getMobileBrowserQuirks } from '../utils/browserCompatibility';
+import { VisualViewportFallback } from '../utils/mobileFallbacks';
 
 export interface SafeAreaInsets {
   top: number;
@@ -32,26 +34,20 @@ interface SafeAreaProviderProps {
   children: ReactNode;
 }
 
-// Utility functions for mobile detection
+// Use browser compatibility utilities for detection
 const detectMobile = (): boolean => {
   if (typeof window === 'undefined') return false;
-  
-  const userAgent = window.navigator.userAgent;
-  const isMobileUserAgent = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent);
-  const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  const isSmallScreen = window.innerWidth <= 768;
-  
-  return isMobileUserAgent || (isTouchDevice && isSmallScreen);
+  return getBrowserInfo().isMobile;
 };
 
 const detectIOS = (): boolean => {
   if (typeof window === 'undefined') return false;
-  return /iPad|iPhone|iPod/.test(window.navigator.userAgent);
+  return getBrowserInfo().isIOS;
 };
 
 const detectAndroid = (): boolean => {
   if (typeof window === 'undefined') return false;
-  return /Android/.test(window.navigator.userAgent);
+  return getBrowserInfo().isAndroid;
 };
 
 // Get safe area insets from CSS environment variables
@@ -96,9 +92,13 @@ export const SafeAreaProvider: React.FC<SafeAreaProviderProps> = ({ children }) 
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   
-  const isMobile = detectMobile();
-  const isIOS = detectIOS();
-  const isAndroid = detectAndroid();
+  const browserInfo = getBrowserInfo();
+  const featureSupport = getFeatureSupport();
+  const mobileBrowserQuirks = getMobileBrowserQuirks();
+  
+  const isMobile = browserInfo.isMobile;
+  const isIOS = browserInfo.isIOS;
+  const isAndroid = browserInfo.isAndroid;
 
   // Update viewport and safe area insets
   const updateViewportInfo = () => {
@@ -118,7 +118,7 @@ export const SafeAreaProvider: React.FC<SafeAreaProviderProps> = ({ children }) 
     // For mobile browsers, calculate available height considering browser UI
     if (isMobile) {
       // Use Visual Viewport API if available (modern browsers)
-      if ('visualViewport' in window && window.visualViewport) {
+      if (featureSupport.visualViewport && window.visualViewport) {
         newViewport.availableHeight = (window.visualViewport as any).height;
         const calculatedKeyboardHeight = window.innerHeight - (window.visualViewport as any).height;
         
@@ -132,13 +132,19 @@ export const SafeAreaProvider: React.FC<SafeAreaProviderProps> = ({ children }) 
           newViewport.keyboardHeight = 0;
         }
       } else {
-        // Fallback for older browsers
-        // Estimate browser UI height (typically 50-100px on mobile)
-        const estimatedBrowserUIHeight = isIOS ? 100 : 80;
-        newViewport.availableHeight = Math.max(
-          window.innerHeight - estimatedBrowserUIHeight,
-          window.innerHeight * 0.8
-        );
+        // Use fallback for older browsers
+        newViewport.availableHeight = VisualViewportFallback.height;
+        const calculatedKeyboardHeight = window.innerHeight - VisualViewportFallback.height;
+        
+        if (calculatedKeyboardHeight > 150) {
+          setKeyboardHeight(calculatedKeyboardHeight);
+          setIsKeyboardVisible(true);
+          newViewport.keyboardHeight = calculatedKeyboardHeight;
+        } else {
+          setKeyboardHeight(0);
+          setIsKeyboardVisible(false);
+          newViewport.keyboardHeight = 0;
+        }
       }
     }
 
@@ -196,8 +202,11 @@ export const SafeAreaProvider: React.FC<SafeAreaProviderProps> = ({ children }) 
     };
 
     // Set up event listeners
-    if ('visualViewport' in window && window.visualViewport) {
+    if (featureSupport.visualViewport && window.visualViewport) {
       (window.visualViewport as any).addEventListener('resize', handleVisualViewportChange);
+    } else {
+      // Use fallback for older browsers
+      VisualViewportFallback.addEventListener('resize', handleVisualViewportChange);
     }
     
     window.addEventListener('resize', handleResize);
@@ -213,8 +222,10 @@ export const SafeAreaProvider: React.FC<SafeAreaProviderProps> = ({ children }) 
     updateViewportInfo();
 
     return () => {
-      if ('visualViewport' in window && window.visualViewport) {
+      if (featureSupport.visualViewport && window.visualViewport) {
         (window.visualViewport as any).removeEventListener('resize', handleVisualViewportChange);
+      } else {
+        VisualViewportFallback.removeEventListener('resize', handleVisualViewportChange);
       }
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('focusin', handleInputFocus);

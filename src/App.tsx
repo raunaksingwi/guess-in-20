@@ -32,6 +32,10 @@ import { setupPWAListeners, getDeviceInfo } from './utils/pwa';
 // Import performance optimizations
 import { initializePerformanceOptimizations, cleanupPerformanceOptimizations } from './utils/performanceInit';
 
+// Import browser compatibility utilities
+import { getBrowserInfo, getFeatureSupport, getMobileBrowserQuirks } from './utils/browserCompatibility';
+import { initializeMobileFallbacks } from './utils/mobileFallbacks';
+
 // Component to handle game logic with error boundary
 const GameLogicProvider: React.FC<{ children: (gameState: any) => React.ReactNode }> = ({ children }) => {
   const [hasError, setHasError] = useState(false);
@@ -287,7 +291,21 @@ const AppContent: React.FC = () => {
 // Main App wrapper with ThemeProvider and SafeAreaProvider
 const App: React.FC = () => {
   useEffect(() => {
-    // Initialize performance optimizations first
+    // Initialize browser compatibility detection and fallbacks first
+    const browserInfo = getBrowserInfo();
+    const featureSupport = getFeatureSupport();
+    const mobileBrowserQuirks = getMobileBrowserQuirks();
+    
+    console.log('Browser compatibility info:', {
+      browser: browserInfo,
+      features: featureSupport,
+      quirks: mobileBrowserQuirks,
+    });
+    
+    // Initialize mobile fallbacks for unsupported features
+    initializeMobileFallbacks();
+    
+    // Initialize performance optimizations
     initializePerformanceOptimizations();
     
     // Initialize PWA functionality
