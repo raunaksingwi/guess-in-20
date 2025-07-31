@@ -37,6 +37,11 @@ export {
   createMobileResponsiveStyle
 } from './mobileFirst';
 
+// Import performance CSS (only in browser environment)
+if (typeof window !== 'undefined') {
+  import('./performance.css');
+}
+
 // Initialize icon fonts for web
 import { loadIconFonts } from '../utils/iconConfig';
 loadIconFonts();

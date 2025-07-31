@@ -1,75 +1,83 @@
 import { Animated, Easing } from 'react-native';
+import { 
+  OptimizedAnimationPresets,
+  createOptimizedAnimation,
+  PerformanceMonitor 
+} from './performanceAnimations';
 
-// Animation presets and utilities
+// Legacy animation presets - use OptimizedAnimationPresets for new code
 export const AnimationPresets = {
-  // Timing presets
+  // Timing presets - optimized for mobile performance
   timing: {
-    fast: 200,
-    normal: 300,
-    slow: 500,
-    verySlow: 800,
+    fast: 150,        // Reduced from 200ms
+    normal: 250,      // Reduced from 300ms
+    slow: 400,        // Reduced from 500ms
+    verySlow: 600,    // Reduced from 800ms
   },
 
-  // Easing presets
+  // Easing presets - optimized for performance
   easing: {
     easeOut: Easing.out(Easing.cubic),
     easeIn: Easing.in(Easing.cubic),
     easeInOut: Easing.inOut(Easing.cubic),
-    bounce: Easing.out(Easing.back(1.2)),
-    elastic: Easing.out(Easing.elastic(1)),
-    spring: Easing.out(Easing.back(1.5)),
+    bounce: Easing.out(Easing.back(1.1)),    // Reduced intensity
+    elastic: Easing.out(Easing.elastic(0.8)), // Reduced intensity
+    spring: Easing.out(Easing.back(1.2)),     // Reduced intensity
   },
 
-  // Common animation configurations
+  // Common animation configurations - optimized for 60fps
   fadeIn: {
-    duration: 300,
+    duration: 250,    // Reduced duration
     easing: Easing.out(Easing.cubic),
     useNativeDriver: true,
   },
 
   fadeOut: {
-    duration: 200,
+    duration: 150,    // Reduced duration
     easing: Easing.in(Easing.cubic),
     useNativeDriver: true,
   },
 
   scaleIn: {
-    duration: 300,
-    easing: Easing.out(Easing.back(1.2)),
+    duration: 250,    // Reduced duration
+    easing: Easing.out(Easing.back(1.1)), // Reduced intensity
     useNativeDriver: true,
   },
 
   slideUp: {
-    duration: 400,
+    duration: 300,    // Reduced duration
     easing: Easing.out(Easing.cubic),
     useNativeDriver: true,
   },
 
   slideDown: {
-    duration: 300,
+    duration: 200,    // Reduced duration
     easing: Easing.in(Easing.cubic),
     useNativeDriver: true,
   },
 
   bounce: {
-    duration: 600,
-    easing: Easing.out(Easing.back(1.5)),
+    duration: 400,    // Reduced duration
+    easing: Easing.out(Easing.back(1.2)), // Reduced intensity
     useNativeDriver: true,
   },
 };
 
-// Animation factory functions
+// Animation factory functions - with performance monitoring
 export const createFadeAnimation = (
   animatedValue: Animated.Value,
   toValue: number,
   duration: number = AnimationPresets.timing.normal,
   easing: any = AnimationPresets.easing.easeOut
 ) => {
+  // Start performance monitoring for animations
+  PerformanceMonitor.startMonitoring();
+  
   return Animated.timing(animatedValue, {
     toValue,
     duration,
     easing,
-    useNativeDriver: true,
+    useNativeDriver: true, // Always use native driver for performance
   });
 };
 
@@ -126,18 +134,20 @@ export const createExitAnimation = (
   ]);
 };
 
-// Button press animation
+// Button press animation - optimized for mobile performance
 export const createButtonPressAnimation = (scaleValue: Animated.Value) => {
+  PerformanceMonitor.startMonitoring();
+  
   return Animated.sequence([
     Animated.timing(scaleValue, {
-      toValue: 0.95,
-      duration: 100,
+      toValue: 0.96,    // Less aggressive scale for better performance
+      duration: 80,     // Faster response
       useNativeDriver: true,
     }),
     Animated.timing(scaleValue, {
       toValue: 1,
-      duration: 100,
-      easing: AnimationPresets.easing.bounce,
+      duration: 120,    // Slightly longer return for better feel
+      easing: AnimationPresets.easing.spring,
       useNativeDriver: true,
     }),
   ]);

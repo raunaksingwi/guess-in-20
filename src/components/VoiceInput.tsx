@@ -12,6 +12,11 @@ import { useResponsive } from '../hooks/useResponsive';
 import { touchableStyles, accessibilityHelpers, touchFeedback } from '../utils/touchUtils';
 import { usePressAndHoldGesture, pressAndHoldUtils } from '../utils/pressAndHoldGesture';
 import { MicIcon } from '../components/icons';
+import { 
+  useOptimizedAnimations,
+  createOptimizedPulse,
+  createOptimizedFade 
+} from '../utils/performanceAnimations';
 
 interface VoiceInputProps {
   onTranscript: (transcript: string) => void;
@@ -40,6 +45,9 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
   const waveAnim2 = React.useRef(new Animated.Value(0)).current;
   const waveAnim3 = React.useRef(new Animated.Value(0)).current;
   const buttonScaleAnim = React.useRef(new Animated.Value(1)).current;
+  
+  // Use optimized animation system
+  const { startAnimation, stopAllAnimations, cleanup } = useOptimizedAnimations();
   const buttonRef = React.useRef<View>(null);
   const { deviceType, responsiveSpacing } = useResponsive();
 
@@ -80,73 +88,42 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
     }
   }, [state.transcript, state.isListening, speechIsHolding, onTranscript, resetTranscript]);
 
-  // Enhanced animation for microphone button when listening
+  // Optimized animation for microphone button when listening
   useEffect(() => {
     if (state.isListening) {
-      // Button pulse animation
-      const pulseAnimation = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.1,
-            duration: 600,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 600,
-            useNativeDriver: true,
-          }),
-        ])
-      );
+      // Optimized pulse animation with reduced intensity
+      const pulseAnimation = createOptimizedPulse(pulseAnim, 1.05, 500);
 
-      // Glow effect animation
+      // Optimized glow effect
       const glowAnimation = Animated.loop(
         Animated.sequence([
-          Animated.timing(glowAnim, {
-            toValue: 0.8,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(glowAnim, {
-            toValue: 0.3,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
+          createOptimizedFade(glowAnim, 0.6, 800),
+          createOptimizedFade(glowAnim, 0.2, 800),
         ])
       );
 
-      // Staggered wave animations
-      const waveAnimation1 = Animated.loop(
-        Animated.timing(waveAnim1, {
-          toValue: 1,
-          duration: 2000,
-          useNativeDriver: true,
-        })
-      );
+      // Optimized staggered wave animations with reduced duration
+      const createWaveAnimation = (waveAnim: Animated.Value) => 
+        Animated.loop(
+          Animated.timing(waveAnim, {
+            toValue: 1,
+            duration: 1500, // Reduced from 2000ms
+            useNativeDriver: true,
+          })
+        );
 
-      const waveAnimation2 = Animated.loop(
-        Animated.timing(waveAnim2, {
-          toValue: 1,
-          duration: 2000,
-          useNativeDriver: true,
-        })
-      );
+      const waveAnimation1 = createWaveAnimation(waveAnim1);
+      const waveAnimation2 = createWaveAnimation(waveAnim2);
+      const waveAnimation3 = createWaveAnimation(waveAnim3);
 
-      const waveAnimation3 = Animated.loop(
-        Animated.timing(waveAnim3, {
-          toValue: 1,
-          duration: 2000,
-          useNativeDriver: true,
-        })
-      );
-
+      // Start animations with optimized system
       pulseAnimation.start();
-      glowAnimation.start();
+      startAnimation(glowAnimation);
       
-      // Start waves with staggered delays
-      setTimeout(() => waveAnimation1.start(), 0);
-      setTimeout(() => waveAnimation2.start(), 300);
-      setTimeout(() => waveAnimation3.start(), 600);
+      // Start waves with reduced stagger delays
+      setTimeout(() => startAnimation(waveAnimation1), 0);
+      setTimeout(() => startAnimation(waveAnimation2), 200);
+      setTimeout(() => startAnimation(waveAnimation3), 400);
 
       return () => {
         pulseAnimation.stop();
@@ -161,8 +138,16 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
       waveAnim1.setValue(0);
       waveAnim2.setValue(0);
       waveAnim3.setValue(0);
+      stopAllAnimations();
     }
-  }, [state.isListening, pulseAnim, glowAnim, waveAnim1, waveAnim2, waveAnim3]);
+  }, [state.isListening, pulseAnim, glowAnim, waveAnim1, waveAnim2, waveAnim3, stopAllAnimations]);
+
+  // Cleanup animations on unmount
+  useEffect(() => {
+    return () => {
+      cleanup();
+    };
+  }, [cleanup]);
 
   // Enhanced button press animations with gesture feedback
   React.useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useCallback, useEffect } from 'react';
 import {
   TouchableOpacity,
   Text,
@@ -10,6 +10,12 @@ import {
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
 import { accessibilityHelpers } from '../utils/touchUtils';
+import { 
+  useOptimizedAnimations,
+  createOptimizedButtonPress,
+  createOptimizedPulse,
+  OptimizedAnimationPresets 
+} from '../utils/performanceAnimations';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -47,36 +53,89 @@ const Button: React.FC<ButtonProps> = ({
 }) => {
   const { theme } = useTheme();
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const { startAnimation, cleanup } = useOptimizedAnimations();
 
-  const handlePressIn = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 0.95,
+  // Optimized press animations with better performance
+  const handlePressIn = useCallback(() => {
+    const animation = Animated.timing(scaleAnim, {
+      toValue: 0.96, // Less aggressive for better performance
+      duration: OptimizedAnimationPresets.timing.ultraFast,
       useNativeDriver: true,
-      tension: 200,
-      friction: 8,
-    }).start();
-  };
+    });
+    startAnimation(animation);
+  }, [scaleAnim, startAnimation]);
 
-  const handlePressOut = () => {
-    Animated.spring(scaleAnim, {
+  const handlePressOut = useCallback(() => {
+    const animation = Animated.timing(scaleAnim, {
       toValue: 1,
+      duration: OptimizedAnimationPresets.timing.fast,
+      easing: OptimizedAnimationPresets.easing.spring,
       useNativeDriver: true,
-      tension: 200,
-      friction: 8,
-    }).start();
-  };
+    });
+    startAnimation(animation);
+  }, [scaleAnim, startAnimation]);
+
+  // Cleanup animations on unmount
+  useEffect(() => {
+    return () => {
+      cleanup();
+    };
+  }, [cleanup]);
 
   const styles = createStyles(theme, variant, size, disabled, fullWidth);
+
+  // Optimized loading dots with performance-aware animation
+  const LoadingDots = useCallback(() => {
+    const dot1Anim = useRef(new Animated.Value(0.4)).current;
+    const dot2Anim = useRef(new Animated.Value(0.4)).current;
+    const dot3Anim = useRef(new Animated.Value(0.4)).current;
+
+    useEffect(() => {
+      const createDotAnimation = (dotAnim: Animated.Value, delay: number) => {
+        return Animated.loop(
+          Animated.sequence([
+            Animated.delay(delay),
+            Animated.timing(dotAnim, {
+              toValue: 1,
+              duration: 400,
+              useNativeDriver: true,
+            }),
+            Animated.timing(dotAnim, {
+              toValue: 0.4,
+              duration: 400,
+              useNativeDriver: true,
+            }),
+          ])
+        );
+      };
+
+      const animations = [
+        createDotAnimation(dot1Anim, 0),
+        createDotAnimation(dot2Anim, 133),
+        createDotAnimation(dot3Anim, 266),
+      ];
+
+      animations.forEach(anim => startAnimation(anim));
+
+      return () => {
+        animations.forEach(anim => anim.stop());
+      };
+    }, [dot1Anim, dot2Anim, dot3Anim, startAnimation]);
+
+    return (
+      <View style={styles.loadingDots}>
+        <Animated.View style={[styles.loadingDot, { opacity: dot1Anim }]} />
+        <Animated.View style={[styles.loadingDot, { opacity: dot2Anim }]} />
+        <Animated.View style={[styles.loadingDot, { opacity: dot3Anim }]} />
+      </View>
+    );
+  }, [startAnimation, styles.loadingDots, styles.loadingDot]);
 
   const renderContent = () => {
     if (loading) {
       return (
         <View style={styles.loadingContainer}>
-          <View style={styles.loadingDots}>
-            <Animated.View style={[styles.loadingDot, styles.loadingDot1]} />
-            <Animated.View style={[styles.loadingDot, styles.loadingDot2]} />
-            <Animated.View style={[styles.loadingDot, styles.loadingDot3]} />
-          </View>
+          <LoadingDots />
           <Text style={[styles.text, textStyle]}>Loading...</Text>
         </View>
       );
