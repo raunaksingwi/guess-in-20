@@ -14,6 +14,13 @@ export { default as ThemeTransition } from './ThemeTransition';
 export { default as MobileContainer } from './MobileContainer';
 export { default as KeyboardAwareContainer, KeyboardAwareInput } from './KeyboardAwareContainer';
 
+// Mobile-specific UI components
+export { default as MobileModal } from './MobileModal';
+export { default as MobileLoadingState } from './MobileLoadingState';
+export { default as MobileErrorMessage } from './MobileErrorMessage';
+export { default as MobileTextInput } from './MobileTextInput';
+export { default as MobileButton } from './MobileButton';
+
 // Icon exports
 export * from './icons';
 
@@ -23,3 +30,10 @@ export type { TouchFeedbackType, ButtonVariant as TouchButtonVariant, ButtonSize
 export type { CardVariant, CardSize } from './Card';
 export type { MobileContainerProps } from './MobileContainer';
 export type { KeyboardAwareContainerProps, KeyboardAwareInputProps } from './KeyboardAwareContainer';
+
+// Mobile component type exports
+export type { MobileModalVariant, MobileModalSize } from './MobileModal';
+export type { LoadingVariant, LoadingSize } from './MobileLoadingState';
+export type { ErrorVariant, ErrorPosition } from './MobileErrorMessage';
+export type { InputVariant, InputSize, KeyboardType } from './MobileTextInput';
+export type { MobileButtonVariant, MobileButtonSize, MobileButtonShape, TouchFeedbackType as MobileTouchFeedbackType } from './MobileButton';
